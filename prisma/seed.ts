@@ -279,7 +279,7 @@ const EXTRAS: Record<string, Extra> = {
 const products: SeedProduct[] = [
   P({
     slug: "pineapple", name: "Pineapple", category: "FRUIT", unit: "per pineapple", orderUnit: "PIECE", minOrderQty: 1, stepQty: 1,
-    memberPrice: 1200, standardPrice: 1600, source: "Trusted local farmers", imageEmoji: "🍍", featured: true,
+    memberPrice: 1550, standardPrice: 2050, source: "Trusted local farmers", imageEmoji: "🍍", featured: true,
     description: "Golden, ready-to-eat pineapple.",
     educationCopy: "Grown on smallholder farms by our local partners. We take fruit that is picked ripe, not gassed, so it reaches you sweet rather than sharp.",
     benefitsCopy: "High in vitamin C and manganese, and a good source of fibre. People often eat it fresh, blend it, or grill it alongside fish.",
@@ -287,7 +287,7 @@ const products: SeedProduct[] = [
   }),
   P({
     slug: "watermelon", name: "Watermelon", category: "FRUIT", unit: "per watermelon", orderUnit: "PIECE", minOrderQty: 1, stepQty: 1,
-    memberPrice: 1800, standardPrice: 2500, source: "Trusted local farmers", imageEmoji: "🍉", featured: true,
+    memberPrice: 2550, standardPrice: 3550, source: "Trusted local farmers", imageEmoji: "🍉", featured: true,
     description: "Full-size watermelon, sweet and well ripened.",
     educationCopy: "Field-grown by local farmers and cut when the underside patch turns creamy yellow, which is the sign it ripened on the vine.",
     benefitsCopy: "Mostly water, so it is hydrating and low in calories. Contains lycopene and vitamin A.",
@@ -319,7 +319,7 @@ const products: SeedProduct[] = [
   }),
   P({
     slug: "apple", name: "Apple", category: "FRUIT", unit: "per pair of 2", orderUnit: "PAIR", minOrderQty: 1, stepQty: 1,
-    memberPrice: 1100, standardPrice: 1450, source: "Specialty import partner", imageEmoji: "🍎", inSeason: false,
+    memberPrice: 700, standardPrice: 900, source: "Specialty import partner", imageEmoji: "🍎", inSeason: false,
     description: "Crisp apples, held cold from farm to door.",
     educationCopy: "Apples are not grown at scale in Nigeria, so these are imported and kept in cold storage. We only list them when the quality holds up.",
     benefitsCopy: "Fibre, vitamin C and antioxidants, most of it in the skin. A portable snack.",
@@ -575,7 +575,7 @@ const products: SeedProduct[] = [
   // --- added from the Cloudinary photo set ---
   P({
     slug: "green-apple", name: "Green Apple", category: "FRUIT", unit: "per pair of 2", orderUnit: "PAIR", minOrderQty: 2, stepQty: 2,
-    memberPrice: 1150, standardPrice: 1500, source: "Specialty import partner", imageEmoji: "🍏", inSeason: false, featured: true,
+    memberPrice: 700, standardPrice: 900, source: "Specialty import partner", imageEmoji: "🍏", inSeason: false, featured: true,
     description: "Tart, crisp green apples, held cold from arrival to your door.",
     educationCopy: "Granny Smith. Sharper and firmer than a red apple, which is why they hold their shape in a slaw or a bake.",
     benefitsCopy: "Fibre and vitamin C, most of it in the skin. A sharp, low-sugar snack.",
@@ -583,7 +583,7 @@ const products: SeedProduct[] = [
   }),
   P({
     slug: "pear", name: "Pear", category: "FRUIT", unit: "per piece", orderUnit: "PIECE", minOrderQty: 3, stepQty: 1,
-    memberPrice: 1300, standardPrice: 1650, source: "Specialty import partner", imageEmoji: "🍐", inSeason: false,
+    memberPrice: 590, standardPrice: 750, source: "Specialty import partner", imageEmoji: "🍐", inSeason: false,
     description: "Sweet, juicy pears, delivered firm so you can ripen them at home.",
     educationCopy: "A European dessert pear, not the local ube. Ripe when it gives slightly at the neck.",
     benefitsCopy: "Fibre, vitamin C and a soft, sweet flesh once ripe. Good raw, poached or in a salad.",

@@ -16,6 +16,7 @@
     "library:import": "tsx --conditions=react-server prisma/scripts/import-library.ts",
     "library:publish": "tsx --conditions=react-server prisma/scripts/publish-library.ts",
     "menu:apply": "tsx --conditions=react-server --env-file=.env.local prisma/scripts/apply-menu.ts",
+    "prices:apply": "tsx --conditions=react-server --env-file=.env.local prisma/scripts/apply-prices.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
