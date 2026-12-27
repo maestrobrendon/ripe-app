@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-export type Slide = { src: string; alt: string; width: number; height: number };
+export type Slide = { src: StaticImageData; alt: string };
 
 const button = "flex size-11 items-center justify-center rounded-full disabled:opacity-30";
 
@@ -66,9 +66,10 @@ export function Deck({ slides }: { slides: Slide[] }) {
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        {/* All of them load from the start, over a blurred preview, so no slide is ever blank while presenting. */}
         {slides.map((s, i) => (
-          <section key={s.src} aria-label={`Slide ${i + 1} of ${slides.length}`} className="h-full w-full shrink-0 snap-center snap-always">
-            <Image src={s.src} alt={s.alt} width={s.width} height={s.height} sizes="100vw" loading={i < 2 ? "eager" : "lazy"} className="h-full w-full object-contain" />
+          <section key={s.src.src} aria-label={`Slide ${i + 1} of ${slides.length}`} className="h-full w-full shrink-0 snap-center snap-always">
+            <Image src={s.src} alt={s.alt} sizes="100vw" placeholder="blur" loading="eager" fetchPriority={i === 0 ? "high" : "low"} className="h-full w-full object-contain" />
           </section>
         ))}
       </div>
