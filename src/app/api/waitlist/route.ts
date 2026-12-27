@@ -6,7 +6,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`waitlist:ip:${ip}`, 5, 60 * 60 * 1000).ok) {
+  if (!rateLimit(`waitlist:ip:${ip}`, 100, 60 * 60 * 1000).ok) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   }
 

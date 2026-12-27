@@ -11,9 +11,24 @@ export function normalizePhone(raw: string | null | undefined): string | null {
   const digits = raw.replace(/\D/g, "");
   if (digits.length < 7) return null;
   if (digits.startsWith("234") && digits.length === 13) return `+${digits}`;
+  // "+234 0803…": the country code and the leading 0 together.
+  if (digits.startsWith("2340") && digits.length === 14) return `+234${digits.slice(4)}`;
   if (digits.startsWith("0") && digits.length === 11) return `+234${digits.slice(1)}`;
   if (!hadPlus && digits.length === 10 && /^[789]/.test(digits)) return `+234${digits}`;
   return `+${digits}`;
+}
+
+/**
+ * Whether a new number looks complete: a Nigerian one needs all its digits,
+ * others need their country code (+44…) and a sensible length, so a slip like
+ * "12345678901" is caught. For sign-up only; sign-in must keep
+ * finding accounts however they were saved.
+ */
+export function isCompletePhone(raw: string): boolean {
+  const n = normalizePhone(raw);
+  if (!n) return false;
+  if (n.startsWith("+234")) return /^\+234[1-9]\d{9}$/.test(n);
+  return raw.trim().startsWith("+") && /^\+[1-9]\d{9,14}$/.test(n);
 }
 
 /** Every stored form an older account might have used for the same number, for sign-in lookups. */

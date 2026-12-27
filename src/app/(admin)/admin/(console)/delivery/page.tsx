@@ -25,9 +25,10 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       include: { rider: { select: { name: true } }, orders: { select: { status: true } } },
     }),
     prisma.order.findMany({
-      where: { deliveryDate: range, deliveryRunId: null, status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
+      // Not on a run yet, or missed on one that has finished (to try again).
+      where: { deliveryDate: range, OR: [{ deliveryRunId: null }, { status: "FAILED_DELIVERY", deliveryRun: { status: "DONE" } }], status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
       orderBy: [{ zoneName: "asc" }, { createdAt: "asc" }],
-      select: { id: true, status: true, customerName: true, zoneName: true },
+      select: { id: true, status: true, customerName: true, zoneName: true, paidAt: true },
     }),
     prisma.rider.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
@@ -37,7 +38,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Delivery" description="Group the day's orders into runs, give each a rider and an order of stops, then send it out." />
       <DayPicker base="/delivery" days={days} current={current} />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_420px]">
         <Card title={`Runs (${runs.length})`}>
           <ul className="divide-y divide-black/5">
             {runs.map((r) => {
@@ -65,7 +66,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
           day={current}
           canPlan={can(role, "delivery.manage_runs")}
           riders={riders}
-          orders={loose.map((o) => ({ id: o.id, ref: `#${o.id.slice(-8).toUpperCase()}`, customer: o.customerName, zone: o.zoneName, status: STATUS_LABEL[o.status], packed: o.status === "PACKED" || o.status === "FAILED_DELIVERY" }))}
+          orders={loose.map((o) => ({ id: o.id, ref: `#${o.id.slice(-8).toUpperCase()}`, customer: o.customerName, zone: o.zoneName, status: STATUS_LABEL[o.status], unpaid: !o.paidAt, packed: o.status === "PACKED" || o.status === "FAILED_DELIVERY" }))}
           defaultName={`Run ${runs.length + 1}`}
         />
       </div>

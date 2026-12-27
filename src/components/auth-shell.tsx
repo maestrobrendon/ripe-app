@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 /** Text inputs on the auth pages share this look (see PasswordField too). */
 export const authInput =
-  "h-12 w-full rounded-xl border border-border bg-paper-white px-4 text-[15px] outline-none transition-shadow placeholder:text-carbon/35 focus:border-carbon focus:shadow-[0_0_0_3px_rgb(0_0_0/0.08)]";
+  "h-12 w-full rounded-xl border border-border bg-paper-white px-4 text-[16px] outline-none transition-shadow placeholder:text-carbon/35 focus:border-carbon focus:shadow-[0_0_0_3px_rgb(0_0_0/0.08)]";
 
 export const authPrimaryButton =
   "inline-flex h-12 w-full items-center justify-center rounded-full bg-carbon px-6 text-[15px] font-semibold text-paper-white transition-colors hover:bg-carbon/85";

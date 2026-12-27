@@ -8,7 +8,7 @@ import { useAdminAction } from "../../../step-up";
 import { Alert, Badge, Button, Card, cx } from "../../../../_ui/kit";
 import { deleteRun, setRunRider, setStops, settleStop, startRun } from "../../actions";
 
-type Stop = { id: string; ref: string; version: number; status: OrderStatus; statusLabel: string; customer: string; zone: string; address: string };
+type Stop = { id: string; ref: string; version: number; status: OrderStatus; statusLabel: string; customer: string; zone: string; address: string; unpaid: boolean };
 const selectClass = "h-9 rounded-lg bg-paper-white px-2 text-[13px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] outline-none";
 
 export function RunControls(props: {
@@ -111,6 +111,7 @@ export function RunControls(props: {
                   <p className="text-[13px] text-carbon/70">{s.address}</p>
                   <p className="text-[12px] text-carbon/50">{s.zone}</p>
                 </div>
+                {s.unpaid && <Badge tone="bad">Unpaid</Badge>}
                 <Badge tone={s.status === "DELIVERED" ? "good" : s.status === "FAILED_DELIVERY" ? "bad" : s.status === "PACKED" || s.status === "OUT_FOR_DELIVERY" ? "neutral" : "warn"}>{s.statusLabel}</Badge>
               </div>
               {planning && props.canPlan && (

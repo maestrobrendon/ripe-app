@@ -3,11 +3,10 @@
 import { redirect } from "next/navigation";
 import { sendEmailVerification } from "@/lib/email-verification";
 import { collectPendingClaims } from "@/lib/pending-claims";
-import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/session";
+import { isCompletePhone } from "@/lib/phone";
 import { hashPassword, normalizeContact, contactWhere } from "@/lib/auth";
-import { ZONE_COOKIE } from "@/lib/zone";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { buildStarterPicks, getStarterCandidates } from "@/lib/starter-basket";
 import { createUserBasket } from "@/lib/basket";
@@ -55,7 +54,7 @@ export async function createAccountFromOnboarding(_prev: StartState, formData: F
   const password = String(formData.get("password") ?? "");
 
   const ip = await clientIp();
-  if (!rateLimit(`signup:ip:${ip}`, 5, HOUR).ok) return { error: "throttled" };
+  if (!rateLimit(`signup:ip:${ip}`, 300, HOUR).ok) return { error: "throttled" };
   if (!name || !contact || password.length < 8 || password.length > 200) return { error: "missing" };
 
   // The goal comes in as the homepage's id ("lighter"); the account keeps the slug.
@@ -70,7 +69,9 @@ export async function createAccountFromOnboarding(_prev: StartState, formData: F
 
   // A served zone and one of its own delivery days. Someone in an area we
   // don't reach yet still gets an account and their week, with no zone set.
-  const zoneSlug = String(formData.get("zone") ?? "") || (await cookies()).get(ZONE_COOKIE)?.value || "";
+  // The form always says which (it starts from the area they'd already picked), and
+  // empty means "my area isn't listed", so an older choice must not fill it in.
+  const zoneSlug = String(formData.get("zone") ?? "");
   const found = zoneSlug ? await prisma.deliveryZone.findUnique({ where: { slug: zoneSlug } }) : null;
   const zone = found?.isServed ? found : null;
   const requestedDay = String(formData.get("deliveryDay") ?? "") as DeliveryDay;
@@ -79,7 +80,7 @@ export async function createAccountFromOnboarding(_prev: StartState, formData: F
 
   const { email, phone } = normalizeContact(contact);
   // Something they can sign in with again: a real email or a Nigerian phone number.
-  if (!(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && !phone) return { error: "contact" };
+  if (!(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && !(phone && isCompletePhone(contact))) return { error: "contact" };
 
   // Always hash so the "already exists" path costs the same as a real signup.
   const passwordHash = await hashPassword(password);

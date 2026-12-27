@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useAdminAction } from "../step-up";
-import { Alert, Button, Card, Field, Input } from "../../_ui/kit";
+import { Alert, Badge, Button, Card, Field, Input } from "../../_ui/kit";
 import { createRun } from "./actions";
 
-type LooseOrder = { id: string; ref: string; customer: string; zone: string; status: string; packed: boolean };
+type LooseOrder = { id: string; ref: string; customer: string; zone: string; status: string; packed: boolean; unpaid: boolean };
 const selectClass = "h-11 w-full rounded-xl bg-paper-white px-3 text-[14px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] outline-none";
 
 /** Orders not on a run yet, by area, with a form to make a run from the ticked ones. */
@@ -51,6 +51,7 @@ export function RunPlanner({ day, canPlan, riders, orders, defaultName }: { day:
                         {canPlan && <input type="checkbox" checked={picked.includes(o.id)} onChange={() => toggle(o.id)} />}
                         <span className="font-mono font-semibold">{o.ref}</span>
                         <span className="flex-1 truncate text-carbon/70">{o.customer}</span>
+                        {o.unpaid && <Badge tone="bad">Unpaid</Badge>}
                         <span className={`text-[12px] ${o.packed ? "text-[#0b5a35]" : "text-carbon/50"}`}>{o.status}</span>
                       </label>
                     </li>

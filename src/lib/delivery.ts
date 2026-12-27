@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { cutoffFor, nextDeliveryDate } from "@/lib/delivery-dates";
+import { cutoffFor, isClosedDate, nextDeliveryDate } from "@/lib/delivery-dates";
 import type { Basket, DeliveryZone } from "@/generated/prisma/client";
 import type { DeliveryDay } from "@/generated/prisma/enums";
 
@@ -64,7 +64,7 @@ export async function getDeliveryCycle(basket: Pick<Basket, "id" | "deliveryDay"
 
   let date = first;
   let skippedDate: Date | null = null;
-  for (let i = 0; i < 8 && (skipped.has(date.getTime()) || ordered.has(date.getTime())); i++) {
+  for (let i = 0; i < 8 && (skipped.has(date.getTime()) || ordered.has(date.getTime()) || isClosedDate(date)); i++) {
     if (skipped.has(date.getTime())) skippedDate = date;
     date = new Date(date.getTime() + WEEK);
   }

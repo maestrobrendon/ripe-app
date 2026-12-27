@@ -117,7 +117,7 @@ export function CartDrawer() {
               </div>
               <div className="mb-3 flex items-center justify-between text-sm">
                 <span className="text-muted">Delivery</span>
-                <span>{delivery.isFree ? "Free" : formatNaira(delivery.fee)}</span>
+                <span>{delivery.isFree ? "Free" : `${cart.areaKnown ? "" : "From "}${formatNaira(delivery.fee)}`}</span>
               </div>
 
               {!delivery.isFree && (

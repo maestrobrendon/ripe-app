@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/site";
 import { FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import { waNumber } from "@/lib/phone";
 
 /*
  * Site-wide settings staff can change without a deploy. Each key has a zod
@@ -14,8 +15,8 @@ export const SETTING_SCHEMAS = {
     text: z.string().trim().min(3).max(140),
   }),
   support: z.object({
-    /** International format, digits only: 2348031234567. */
-    whatsapp: z.string().regex(/^\d{10,15}$/, "Digits only, with the country code (e.g. 2348031234567)"),
+    /** International format, digits only: 2348031234567. Typed as 0803 123 4567, it's turned into that, or every WhatsApp link would fail. */
+    whatsapp: z.string().transform(waNumber).pipe(z.string().regex(/^\d{10,15}$/, "Digits only, with the country code (e.g. 2348031234567)")),
     email: z.string().trim().toLowerCase().email().max(254),
   }),
   delivery: z.object({

@@ -15,7 +15,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`zone:ip:${ip}`, 30, 60 * 1000).ok) {
+  if (!rateLimit(`zone:ip:${ip}`, 300, 60 * 1000).ok) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   }
 

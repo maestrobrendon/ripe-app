@@ -5,6 +5,10 @@ import { headers } from "next/headers";
  * Best-effort in-memory rate limiter. Effective on a warm serverless instance
  * (Vercel Fluid Compute reuses instances), but NOT shared across instances.
  * A production deployment should back this with Redis / Vercel KV / the WAF.
+ *
+ * Per-IP limits must leave room for a crowd: everyone on an event's Wi-Fi, an
+ * office or one mobile network (carrier NAT) shares a single address. Tight
+ * limits belong on the account or contact, not the IP.
  */
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
@@ -30,6 +34,11 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
     return { ok: false, retryAfterSeconds: Math.ceil((existing.resetAt - now) / 1000) };
   }
   return { ok: true, retryAfterSeconds: 0 };
+}
+
+/** Forget the count for a key, once the person has proved who they are. */
+export function clearRateLimit(key: string) {
+  buckets.delete(key);
 }
 
 /**

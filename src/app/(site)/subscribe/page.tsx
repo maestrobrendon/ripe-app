@@ -1,3 +1,4 @@
+import { currentPerks } from "@/lib/plan-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -197,7 +198,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
                   Paid once a month. {tier.tagline}
                 </p>
                 <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
-                  {tier.perks.map((perk) => (
+                  {currentPerks(tier.perks).map((perk) => (
                     <li key={perk} className="flex gap-2.5">
                       <Check className={`mt-0.5 h-4.5 w-4.5 shrink-0 ${featured ? "text-mint-pop" : "text-[var(--hm-basket-ink)]"}`} />
                       <span>{perk}</span>

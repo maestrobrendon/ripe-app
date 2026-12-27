@@ -1,5 +1,7 @@
 "use client";
 
+import { DOW, isClosedDate, nextDeliveryDate } from "@/lib/delivery-dates";
+import type { DeliveryDay } from "@/generated/prisma/enums";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
@@ -68,18 +70,15 @@ function EditWidget() {
   );
 }
 
-const DOW: Record<string, number> = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
-
 function weekLabels(day: string) {
-  const d = new Date();
-  // The next four delivery days, as the weeks a customer would see.
-  const dow = DOW[day] ?? 5;
-  d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7 || 7));
-  return Array.from({ length: 4 }, (_, i) => {
-    const w = new Date(d);
-    w.setDate(d.getDate() + i * 7);
-    return w.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  });
+  // The next four delivery days, as the weeks a customer would see (never one we're closed on).
+  const name = day.toUpperCase();
+  const first = nextDeliveryDate(name in DOW ? (name as DeliveryDay) : "FRIDAY", 18);
+  const weeks = Array.from({ length: 8 }, (_, i) => new Date(first.getTime() + i * 7 * 86_400_000));
+  return weeks
+    .filter((w) => !isClosedDate(w))
+    .slice(0, 4)
+    .map((w) => w.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }));
 }
 
 function SkipWidget({ day }: { day: string }) {

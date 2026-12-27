@@ -27,6 +27,11 @@ export function awaitingPayment(o: { paidAt: Date | string | null; paymentMethod
   return !o.paidAt && o.status === "RECEIVED" && !/delivery/i.test(o.paymentMethod);
 }
 
+/** Never paid, and its delivery day has gone: it didn't go out, so it can't be paid for now. */
+export function missedPayment(o: { paidAt: Date | string | null; paymentMethod: string; status: OrderStatus; deliveryDate: Date | string }): boolean {
+  return awaitingPayment(o) && isPast(new Date(o.deliveryDate).toISOString());
+}
+
 export type OrderForCopy = {
   status: OrderStatus;
   /** Placed but not paid yet (awaitingPayment above). */

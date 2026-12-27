@@ -20,7 +20,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
   const order = await prisma.order.findUnique({
     where: { id: id.slice(0, 40) },
     select: {
-      id: true, status: true, version: true, customerName: true, zoneName: true, deliveryDate: true, internalNote: true,
+      id: true, status: true, version: true, customerName: true, zoneName: true, deliveryDate: true, internalNote: true, paidAt: true,
       items: { select: { id: true, quantity: true, product: { select: { name: true, soldAs: true, referenceWeightG: true, imageEmoji: true } } } },
     },
   });
@@ -42,7 +42,10 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
             {order.customerName} · <b className="font-semibold">{order.zoneName}</b>
           </p>
         </div>
-        <Badge tone={statusTone(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+        <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {!order.paidAt && <Badge tone="bad">Unpaid</Badge>}
+          <Badge tone={statusTone(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+        </span>
       </div>
       {order.internalNote && <p className="mt-3 rounded-xl bg-sunburst/25 px-3 py-2 text-[13px]">Note: {order.internalNote}</p>}
       <PackChecklist

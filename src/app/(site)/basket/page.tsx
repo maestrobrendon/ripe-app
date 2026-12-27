@@ -219,6 +219,7 @@ export default async function HomePage() {
         canAddMore={canAddMore}
         member={member}
         hasLiveOrder={liveRows.some((o) => o.basketId === delivery.id && o.status !== "DELIVERED")}
+        unpaidOrderId={liveRows.find((o) => o.basketId === delivery.id && awaitingPayment(o))?.id ?? null}
       />
 
       {live.length > 0 && <LiveOrders deliveryId={delivery.id} orders={live} />}

@@ -575,3 +575,20 @@ button:not(:disabled):active {
     scale: 1;
   }
 }
+
+/* iPhones zoom the whole page in when a field under 16px is tapped, and don't
+   zoom back out. On touch screens, small fields get 16px text; bigger ones
+   (codes, large search boxes) keep their own size. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):is(.text-xs, .text-sm, [class*="text-[11px]"], [class*="text-[12px]"], [class*="text-[13px]"], [class*="text-[14px]"], [class*="text-[15px]"]) {
+    font-size: 16px;
+  }
+}
+
+/* While the cookie banner is up on a phone, the page can scroll its last
+   fields and buttons clear of it. */
+@media (max-width: 639px) {
+  html[data-cookies] body {
+    padding-bottom: 9rem;
+  }
+}

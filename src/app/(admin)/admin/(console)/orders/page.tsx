@@ -25,7 +25,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const statusWhere: Prisma.OrderWhereInput =
     view === "open" ? { status: { in: OPEN_STATUSES } } : (ORDER_STATUSES as readonly string[]).includes(view) ? { status: view as OrderStatus } : {};
   const dayStart = day ? lagosDayStart(day) : null;
-  const digits = q?.replace(/\D/g, "") ?? "";
+  // Phones are kept as +234803…, so a local 0803… is searched without its first 0.
+  const digits = (q?.replace(/\D/g, "") ?? "").replace(/^0/, "");
   const where: Prisma.OrderWhereInput = {
     ...statusWhere,
     ...(dayStart && { deliveryDate: { gte: dayStart, lt: new Date(dayStart.getTime() + 86_400_000) } }),

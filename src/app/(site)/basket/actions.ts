@@ -18,7 +18,7 @@ import {
 } from "@/lib/order-container";
 import { basketLabels, dayName } from "@/lib/delivery-labels";
 import { getDeliveryCycle, setDateSkipped, zoneForUser } from "@/lib/delivery";
-import { cutoffFor } from "@/lib/delivery-dates";
+import { cutoffFor, isClosedDate } from "@/lib/delivery-dates";
 import { buildStarterPicks } from "@/lib/starter-basket-core";
 import { getStarterCandidates } from "@/lib/starter-basket";
 import { MENU_GOALS } from "@/lib/menu-types";
@@ -166,6 +166,7 @@ export async function skipDate(basketId: string, dateIso: string, skip: boolean)
   if (!zone) return fail("Add your delivery address first.");
   const date = new Date(dateIso);
   if (Number.isNaN(date.getTime())) return fail("That date didn't look right.");
+  if (isClosedDate(date)) return fail("We're not delivering that day, so there's nothing to skip.");
   const cutoff = cutoffFor(date, zone.cutoffHour);
   if (Date.now() >= cutoff.getTime()) return fail("That delivery has already closed.");
   await setDateSkipped(basket, date, cutoff, skip);

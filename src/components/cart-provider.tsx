@@ -46,8 +46,10 @@ export type CartSnapshot = {
   isSubscriber: boolean;
   /** On a plan that includes delivery (Member Plus). */
   freeDelivery: boolean;
-  /** The customer's area fee. */
+  /** The customer's area fee, or the lowest of any area when theirs isn't known. */
   deliveryFee: number;
+  /** Whether deliveryFee is for their own area; if not, show it as "from". */
+  areaKnown: boolean;
   /** Order value for free delivery (a site setting). */
   freeDeliveryThreshold: number;
   /** "cart" for a guest; "delivery" for a signed-in customer. */
@@ -124,15 +126,31 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
   const router = useRouter();
   const pathname = usePathname();
 
+  // Changes are saved one at a time, in the order they were tapped. Sent side by
+  // side they overtake each other: a guest's first two adds would each open a
+  // cart of their own, and a slow answer would undo a newer tap on screen.
+  const shown = useRef(initial); // what's on screen, unsaved taps included
+  const saved = useRef(initial); // the server's last word
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
+  const newest = useRef(new Map<string, number>()); // product id -> its latest tap
+  const taps = useRef(0);
+  const show = useCallback((next: CartSnapshot) => {
+    shown.current = next;
+    setState(next);
+  }, []);
+
   // The server is the truth: whenever the page is re-rendered on the server
   // (a refresh after Kachi, a recipe or Home changed the order), take its view.
-  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity]), initial.isSubscriber]);
+  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity]), initial.isSubscriber, initial.deliveryFee, initial.areaKnown]);
   const lastKey = useRef(initialKey);
   useEffect(() => {
     if (initialKey === lastKey.current) return;
     lastKey.current = initialKey;
-    setState(initial);
-  }, [initialKey, initial]);
+    saved.current = initial;
+    // With taps still being saved, the last of them brings the server's view itself.
+    if (waiting.current === 0) show(initial);
+  }, [initialKey, initial, show]);
 
   const announce = useCallback((text: string, tone: "ok" | "error" = "ok", showView = tone === "ok", action?: Notice["action"], image?: Notice["image"]) => {
     window.clearTimeout(timer.current);
@@ -159,17 +177,17 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
   const setQuantityRef = useRef<CartContextValue["setQuantity"] | null>(null);
 
   const setQuantity: CartContextValue["setQuantity"] = useCallback(
-    async (product, quantity) => {
+    (product, quantity) => {
       setLoadingProductId(product.id);
-      const previous = state;
-      const before = state.items.find((i) => i.productId === product.id)?.quantity ?? 0;
+      const current = shown.current;
+      const before = current.items.find((i) => i.productId === product.id)?.quantity ?? 0;
       const nextItems =
         quantity <= 0
-          ? state.items.filter((i) => i.productId !== product.id)
+          ? current.items.filter((i) => i.productId !== product.id)
           : before > 0
-          ? state.items.map((i) => (i.productId === product.id ? { ...i, quantity } : i))
+          ? current.items.map((i) => (i.productId === product.id ? { ...i, quantity } : i))
           : [
-              ...state.items,
+              ...current.items,
               {
                 productId: product.id,
                 slug: product.slug,
@@ -187,17 +205,43 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
                 limited: false,
               },
             ];
-      setState(recompute(nextItems, state));
+      show(recompute(nextItems, current));
 
-      try {
-        const res = await fetch("/api/cart/items", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId: product.id, quantity }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "That didn't go through. Try again.");
-        setState(data as CartSnapshot);
+      const tap = ++taps.current;
+      newest.current.set(product.id, tap);
+      waiting.current += 1;
+      const save = async () => {
+        // Tapped again since (+ + +): that later amount is the one to save.
+        if (before > 0 && quantity > 0 && newest.current.get(product.id) !== tap) {
+          waiting.current -= 1;
+          return;
+        }
+        let failed: string | null = null;
+        let data: CartSnapshot | null = null;
+        try {
+          const res = await fetch("/api/cart/items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ productId: product.id, quantity }),
+            // On a bad connection, give up and say so rather than hold up every later tap.
+            signal: AbortSignal.timeout?.(20_000),
+          });
+          const body = await res.json().catch(() => null);
+          if (res.ok && body) data = body as CartSnapshot;
+          else failed = typeof body?.error === "string" ? body.error : "That didn't go through. Try again.";
+        } catch {
+          failed = "That didn't go through. Check your connection and try again.";
+        }
+        if (data) saved.current = data;
+        waiting.current -= 1;
+        if (waiting.current === 0) {
+          show(saved.current);
+          setLoadingProductId(null);
+        }
+        if (!data) {
+          announce(failed ?? "That didn't go through. Try again.", "error");
+          return;
+        }
         track(before === 0 ? "product_added" : quantity <= 0 ? "product_removed" : "product_quantity_changed", {
           product: product.slug,
           name: product.name,
@@ -205,20 +249,18 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
           to: Math.max(0, quantity),
           path: window.location.pathname,
         });
-        const where = (data as CartSnapshot).deliveryLabel ?? "your cart";
+        const where = data.deliveryLabel ?? "your cart";
         if (before === 0 && quantity > 0)
           announce(`${product.name} added to ${where}`, "ok", true, undefined, { publicId: product.cloudinaryPublicId ?? null, emoji: product.imageEmoji, name: product.name });
         else if (quantity <= 0 && before > 0)
           announce(`${product.name} removed`, "ok", false, { label: "Undo", run: () => void setQuantityRef.current?.(product, before) });
         settle();
-      } catch (e) {
-        setState(previous);
-        announce(e instanceof Error ? e.message : "That didn't go through. Try again.", "error");
-      } finally {
-        setLoadingProductId(null);
-      }
+      };
+      // Caught, so one surprise can't stop everything tapped after it from saving.
+      queue.current = queue.current.then(save).catch(() => {});
+      return queue.current;
     },
-    [state, announce, settle],
+    [show, announce, settle],
   );
   useEffect(() => {
     setQuantityRef.current = setQuantity;
@@ -227,8 +269,9 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
   const refresh = useCallback(async () => {
     const res = await fetch("/api/cart");
     if (!res.ok) return;
-    setState((await res.json()) as CartSnapshot);
-  }, []);
+    saved.current = (await res.json()) as CartSnapshot;
+    if (waiting.current === 0) show(saved.current);
+  }, [show]);
 
   const quantityOf = useCallback((productId: string) => state.items.find((i) => i.productId === productId)?.quantity ?? 0, [state.items]);
 

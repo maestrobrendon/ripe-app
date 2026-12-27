@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { PasswordField } from "@/components/ui/password-field";
 import { AuthAlert, AuthShell, authPrimaryButton } from "@/components/auth-shell";
 import { resetPassword } from "./actions";
@@ -44,9 +45,9 @@ export default async function ResetPasswordPage({
         <input type="hidden" name="token" value={token} />
         <PasswordField name="password" label="New password" required minLength={8} maxLength={200} autoComplete="new-password" />
         <PasswordField name="confirm" label="Confirm password" required minLength={8} maxLength={200} autoComplete="new-password" />
-        <button type="submit" className={authPrimaryButton}>
+        <SubmitButton pendingLabel="Saving…" className={authPrimaryButton}>
           Reset password
-        </button>
+        </SubmitButton>
       </form>
     </AuthShell>
   );

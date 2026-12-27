@@ -27,6 +27,14 @@ describe("delivery dates", () => {
     expect(ymd(nextDeliveryDate("MONDAY", 18, at("2026-10-12T08:00:00Z")))).toBe("2026-10-19");
   });
 
+  it("never offers New Year's Day 2027, when we're closed", () => {
+    // Sunday 27 Dec: Friday's basket goes to 8 Jan; Thursday and Saturday are unaffected.
+    const now = at("2026-12-27T09:00:00Z");
+    expect(ymd(nextDeliveryDate("FRIDAY", 18, now))).toBe("2027-01-08");
+    expect(ymd(nextDeliveryDate("THURSDAY", 18, now))).toBe("2026-12-31");
+    expect(ymd(nextDeliveryDate("SATURDAY", 18, now))).toBe("2027-01-02");
+  });
+
   it("rejects malformed dates", () => {
     expect(parseYmd("2026-13-40")).toBeNull();
     expect(parseYmd("tomorrow")).toBeNull();

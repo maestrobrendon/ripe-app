@@ -16,6 +16,8 @@ import { parseYmd } from "@/lib/delivery-dates";
 
 const DAY_MS = 86_400_000;
 const id = z.string().min(1).max(40);
+/** Free to go on a run: not on one yet, or missed on one that has finished. */
+const UNPLANNED = { OR: [{ deliveryRunId: null }, { status: "FAILED_DELIVERY" as const, deliveryRun: { status: "DONE" as const } }] };
 
 function done(runId?: string) {
   revalidatePath("/delivery", "layout");
@@ -35,7 +37,7 @@ export async function createRun(input: { day: string; name: string; riderId: str
       const r = await tx.deliveryRun.create({ data: { day, name, riderId } });
       // Only orders for that day, not cancelled or delivered, and not already on another run.
       const eligible = await tx.order.findMany({
-        where: { id: { in: orderIds }, deliveryRunId: null, deliveryDate: { gte: day, lt: new Date(day.getTime() + DAY_MS) }, status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
+        where: { id: { in: orderIds }, ...UNPLANNED, deliveryDate: { gte: day, lt: new Date(day.getTime() + DAY_MS) }, status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
         select: { id: true },
       });
       const order = orderIds.filter((o) => eligible.some((e) => e.id === o));
@@ -82,7 +84,7 @@ export async function addStops(input: { runId: string; orderIds: string[] }): Pr
     let seq = run.orders.length;
     for (const oid of parsed.data.orderIds) {
       await prisma.order.updateMany({
-        where: { id: oid, deliveryRunId: null, deliveryDate: { gte: run.day, lt: new Date(run.day.getTime() + DAY_MS) }, status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
+        where: { id: oid, ...UNPLANNED, deliveryDate: { gte: run.day, lt: new Date(run.day.getTime() + DAY_MS) }, status: { in: ["CONFIRMED", "PICKING", "PACKED", "FAILED_DELIVERY"] } },
         data: { deliveryRunId: run.id, runSequence: ++seq },
       });
     }

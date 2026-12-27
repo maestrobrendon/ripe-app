@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
 import { consumePasswordResetToken } from "@/lib/password-reset";
 import { createSession } from "@/lib/session";
+import { collectPendingClaims } from "@/lib/pending-claims";
+import { mergeGuestCartIntoBasket } from "@/lib/order-container";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -15,7 +17,7 @@ export async function resetPassword(formData: FormData) {
   const confirm = String(formData.get("confirm") ?? "");
 
   const ip = await clientIp();
-  if (!rateLimit(`reset-confirm:ip:${ip}`, 10, TEN_MINUTES).ok) {
+  if (!rateLimit(`reset-confirm:ip:${ip}`, 60, TEN_MINUTES).ok) {
     redirect(`/reset-password?token=${encodeURIComponent(token)}&error=throttled`);
   }
 
@@ -36,5 +38,8 @@ export async function resetPassword(formData: FormData) {
   await prisma.session.deleteMany({ where: { userId } });
 
   await createSession(userId);
+  // As when signing in: a gift opened, or a cart filled, before resetting comes with them.
+  await collectPendingClaims(userId);
+  await mergeGuestCartIntoBasket(userId).catch(() => {});
   redirect("/basket?toast=password");
 }

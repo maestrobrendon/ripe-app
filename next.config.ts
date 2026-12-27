@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 /*
  * Baseline security headers for the customer site. The admin host gets its
  * own, stricter set (nonce CSP, no-store, noindex) from src/proxy.ts.
- * Geolocation stays allowed for this origin: sign-up's "Use my location".
+ * Geolocation stays allowed for this origin (sign-up's "Use my location"), and
+ * the microphone (voice notes to Kachi).
  */
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
@@ -14,7 +15,7 @@ const SECURITY_HEADERS = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), geolocation=(self), interest-cohort=()",
+    value: "camera=(), microphone=(self), payment=(), usb=(), serial=(), bluetooth=(), geolocation=(self), interest-cohort=()",
   },
 ];
 

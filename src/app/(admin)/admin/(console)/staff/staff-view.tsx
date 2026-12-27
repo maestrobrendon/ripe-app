@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ROLE_LABEL, type Role } from "@/lib/admin/permissions";
 import type { ActionResult } from "@/lib/admin/guard";
 import { useAdminAction } from "../step-up";
@@ -32,6 +32,11 @@ export function StaffView({ rows, invites, assignable, perms }: { rows: StaffRow
   const run = useAdminAction();
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  // The buttons can be a screen or more below the message: bring it to them.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [notice]);
   const [link, setLink] = useState<{ url: string; emailed: boolean; reset?: boolean } | null>(null);
   // Bumped after a successful invite so the form remounts closed and empty.
   const [formKey, setFormKey] = useState(0);
@@ -47,7 +52,11 @@ export function StaffView({ rows, invites, assignable, perms }: { rows: StaffRow
 
   return (
     <div className="space-y-5">
-      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {notice && (
+        <div ref={noticeRef}>
+          <Alert tone={notice.tone}>{notice.text}</Alert>
+        </div>
+      )}
 
       {perms.invite && assignable.length > 0 && (
         <InviteForm

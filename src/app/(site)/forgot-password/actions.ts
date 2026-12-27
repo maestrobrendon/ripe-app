@@ -14,7 +14,7 @@ export async function requestPasswordReset(formData: FormData) {
   const contact = String(formData.get("contact") ?? "").trim();
 
   const ip = await clientIp();
-  const byIp = rateLimit(`reset-request:ip:${ip}`, 5, HOUR);
+  const byIp = rateLimit(`reset-request:ip:${ip}`, 60, HOUR);
   const byContact = rateLimit(`reset-request:contact:${contact.toLowerCase()}`, 3, HOUR);
 
   // Always land on the same "check your inbox" screen, whether the account

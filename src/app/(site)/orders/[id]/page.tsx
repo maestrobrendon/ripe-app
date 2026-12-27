@@ -12,7 +12,7 @@ import { transferReady } from "@/lib/site-settings-schema";
 import { supportHref } from "@/lib/support";
 import { cutoffFor } from "@/lib/delivery-dates";
 import { DELIVERY_WINDOW, longDate, orderRef, quantityLabel } from "@/lib/delivery-labels";
-import { awaitingPayment, orderHeadline, paymentLine, ISSUE_KINDS } from "@/lib/order-copy";
+import { awaitingPayment, missedPayment, orderHeadline, paymentLine, ISSUE_KINDS } from "@/lib/order-copy";
 import { formatPhone } from "@/lib/phone";
 import { getOrCreateActiveDelivery } from "@/lib/order-container";
 import { OrderControls } from "./order-controls";
@@ -67,7 +67,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const activeCount = activeDelivery ? await prisma.basketItem.count({ where: { basketId: activeDelivery.id } }) : 0;
   const unpaidTransfer = !order.paidAt && /transfer/i.test(order.paymentMethod) && !stopped && transferReady(settings.transfer);
   // Any unpaid order can be paid online, whatever was chosen at checkout.
-  const payOnline = ownsIt && !order.paidAt && !stopped && order.total > 0 && paystackReady();
+  const payOnline = ownsIt && !order.paidAt && !stopped && !missedPayment(order) && order.total > 0 && paystackReady();
 
   return (
     <div className="min-h-[calc(100svh-3.5rem)] bg-grouped">

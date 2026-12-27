@@ -239,7 +239,7 @@ export function How({ goal, deliveryDay, products, signedIn }: { goal: MenuGoal;
           <Step n={2} title="Get a week you'll actually cook" body="Recipes and the produce to make them, picked for your household. Swap any of them." short="Recipes and the produce for them, for your household.">
             <WeekPlan goal={goal} />
           </Step>
-          <Step n={3} title="Confirm it, and it arrives" body="We remind you before each delivery. Pay when it comes." short="We remind you first. Pay when it comes.">
+          <Step n={3} title="Confirm it, and it arrives" body="We remind you before each delivery. Pay when you confirm." short="We remind you first. Pay when you confirm.">
             <Delivery goal={goal} deliveryDay={deliveryDay} products={products} />
           </Step>
         </div>

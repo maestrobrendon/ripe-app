@@ -12,7 +12,7 @@ const MAX_QTY = 100_000;
 /** Add several products on top of what the caller is filling (a guest's cart or the active delivery). */
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`cartbulk:ip:${ip}`, 30, 60 * 1000).ok) {
+  if (!rateLimit(`cartbulk:ip:${ip}`, 300, 60 * 1000).ok) {
     return NextResponse.json({ error: "Slow down a moment." }, { status: 429 });
   }
 

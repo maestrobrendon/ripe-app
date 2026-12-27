@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { AuthShell, authInput, authPrimaryButton } from "@/components/auth-shell";
 import { requestPasswordReset } from "./actions";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -39,9 +40,9 @@ export default async function ForgotPasswordPage({
             <span className="mb-1.5 block text-sm font-medium">Email</span>
             <input name="contact" type="email" required autoComplete="email" placeholder="you@example.com" className={authInput} />
           </label>
-          <button type="submit" className={authPrimaryButton}>
+          <SubmitButton pendingLabel="Sending…" className={authPrimaryButton}>
             Send reset link
-          </button>
+          </SubmitButton>
           <div className="text-sm">{phoneHelpLine}</div>
         </form>
       )}

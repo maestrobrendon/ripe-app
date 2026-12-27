@@ -19,7 +19,7 @@ import { OFFERED } from "@/lib/product";
 
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`plan:ip:${ip}`, 40, 60 * 1000).ok) {
+  if (!rateLimit(`plan:ip:${ip}`, 200, 60 * 1000).ok) {
     return NextResponse.json({ error: "Slow down a moment." }, { status: 429 });
   }
 

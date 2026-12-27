@@ -25,7 +25,7 @@ export default async function FulfilmentPage({ searchParams }: { searchParams: P
     where: { deliveryDate: range, status: { in: [...WORK] } },
     orderBy: [{ zoneName: "asc" }, { createdAt: "asc" }],
     select: {
-      id: true, status: true, customerName: true, zoneName: true, orderType: true,
+      id: true, status: true, customerName: true, zoneName: true, orderType: true, paidAt: true,
       items: { select: { quantity: true, product: { select: { id: true, name: true, soldAs: true, referenceWeightG: true, stockOnHand: true } } } },
     },
   });
@@ -70,7 +70,7 @@ export default async function FulfilmentPage({ searchParams }: { searchParams: P
         canPick={can(role, "orders.update_status") || can(role, "fulfilment.pack")}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card title={`Pick list (${pick.length} products from ${toPick.length} orders)`} className="p-0! overflow-hidden">
           {pick.length === 0 ? (
             <p className="px-5 pb-5 text-[13px] text-carbon/50">Nothing to pick. Confirm the day&apos;s received orders first, or they&apos;re all packed.</p>
@@ -120,7 +120,10 @@ export default async function FulfilmentPage({ searchParams }: { searchParams: P
                     {o.customerName} · {o.zoneName} · {o.items.length} line{o.items.length === 1 ? "" : "s"}
                   </span>
                 </div>
-                <Badge tone={statusTone(o.status)}>{STATUS_LABEL[o.status]}</Badge>
+                <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                  {!o.paidAt && <Badge tone="bad">Unpaid</Badge>}
+                  <Badge tone={statusTone(o.status)}>{STATUS_LABEL[o.status]}</Badge>
+                </span>
               </li>
             ))}
             {orders.length === 0 && <li className="py-3 text-[13px] text-carbon/50">No orders to prepare for this day.</li>}

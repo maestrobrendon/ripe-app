@@ -37,7 +37,7 @@ const LOCK_AFTER = 8;
 const LOCK_MS = 15 * MIN;
 const GENERIC = "That email and password don't match, or the account is temporarily locked.";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; /** What they typed, so a wrong password doesn't clear it. */ email?: string } | undefined;
 
 // A real hash to compare against when the account doesn't exist, so a wrong
 // email costs the same time as a wrong password (no timing oracle).
@@ -69,7 +69,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   ]);
   if (!byIp.ok || !byEmail.ok) {
     await staffAudit(null, "staff.login.throttled", `Sign-in throttled from ${ip}`, email);
-    return { error: "Too many attempts. Wait a few minutes and try again." };
+    return { error: "Too many attempts. Wait a few minutes and try again.", email };
   }
 
   const staff = await prisma.staffUser.findUnique({ where: { email } });
@@ -95,7 +95,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
       }
     }
     await staffAudit(staff, "staff.login.failed", locked ? "Attempt while locked" : "Wrong email or password", email);
-    return { error: GENERIC };
+    return { error: GENERIC, email };
   }
 
   const update: { failedLogins: number; lockedUntil: null; passwordHash?: string } = { failedLogins: 0, lockedUntil: null };

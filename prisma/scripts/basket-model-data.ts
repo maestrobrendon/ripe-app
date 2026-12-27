@@ -40,7 +40,7 @@ const TIERS: Record<string, { tagline: string; perks: string[] }> = {
       "Baskets that come every week: up to 3, each on its own day",
       "Member prices on all produce, close to what we pay for it",
       "Reminders on WhatsApp, email and the app before every delivery",
-      "Confirm in a tap and pay when it arrives. Nothing is charged automatically",
+      "Confirm and pay in a tap. Nothing is charged automatically",
       "Change, skip or pause any week",
       "Every recipe, with the method",
     ],

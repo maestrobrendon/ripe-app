@@ -76,6 +76,8 @@ export function DeliveryCard(props: {
   member: boolean;
   /** An order from this basket is confirmed or on its way. */
   hasLiveOrder: boolean;
+  /** One that's placed but not paid for: nothing is confirmed until it is. */
+  unpaidOrderId: string | null;
 }) {
   const { deliveryId, dateIso, cutoffIso, skippedDateIso, area, status } = props;
   const router = useRouter();
@@ -133,7 +135,7 @@ export function DeliveryCard(props: {
     });
 
   const statusLine =
-    status === "oneoff" ? "One-time order" : status === "running" ? `Every ${dayName(props.day)}` : status === "paused" ? "Paused" : status === "trial" ? "Trial basket" : props.hasLiveOrder ? "Trial confirmed" : "Trial used";
+    status === "oneoff" ? "One-time order" : status === "running" ? `Every ${dayName(props.day)}` : status === "paused" ? "Paused" : status === "trial" ? "Trial basket" : props.unpaidOrderId ? "Waiting for payment" : props.hasLiveOrder ? "Trial confirmed" : "Trial used";
   const urgent = left !== null && left < 6 * 3_600_000;
   const canChangeDay = props.dayOptions.length > 1;
   const items = cart.items.filter((l) => !l.soldOut);
@@ -143,7 +145,9 @@ export function DeliveryCard(props: {
   // The one thing to do next, as the card's big pill.
   const action: { label: string; href: string; icon: IconName; done?: boolean } =
     status === "trial-used"
-      ? props.hasLiveOrder
+      ? props.unpaidOrderId
+        ? { label: "Pay to confirm", href: `/orders/${props.unpaidOrderId}`, icon: "payment" }
+        : props.hasLiveOrder
         ? { label: "Confirmed", href: "/orders", icon: "checkPlain", done: true }
         : { label: "See membership", href: "/subscribe?reason=free-basket-used", icon: "spark" }
       : area.state !== "ok"

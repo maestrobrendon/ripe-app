@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
@@ -23,8 +23,9 @@ import { buildRecipeBasket, snapQuantity, type BasketLine } from "./recipe-baske
 import { OwnBasketSheet } from "./own-basket-sheet";
 import { createAccountFromOnboarding, type StartState } from "./actions";
 import { findMyArea, locateHelp } from "@/lib/locate";
+import { clearProgress, readProgress, saveProgress } from "./progress";
 
-type Zone = { slug: string; name: string; area: string; isServed: boolean; deliveryDays: DeliveryDay[]; cutoffHour: number };
+type Zone = { slug: string; name: string; area: string; isServed: boolean; deliveryDays: DeliveryDay[]; cutoffHour: number; /** What delivery there costs, below the free-delivery amount. */ fee: number };
 type Dietary = "none" | "vegetarian" | "vegan" | "allergies";
 
 /**
@@ -114,7 +115,12 @@ export function StartFlow({
   const [[index, direction], setIndex] = useState<[number, 1 | -1]>([0, 1]);
   const steps: readonly Step[] = cart ? CART_STEPS : STEPS;
   const step: Step = steps[index];
+  // Two quick taps on Continue are one: without this the second lands on the next step's button.
+  const movedAt = useRef(0);
+  const justMoved = () => Date.now() - movedAt.current < 450;
   const go = (to: number) => {
+    if (justMoved()) return;
+    movedAt.current = Date.now();
     setIndex(([from]) => {
       const dir = to >= from ? 1 : -1;
       // No day to pick outside our areas: step over it either way.
@@ -177,9 +183,15 @@ export function StartFlow({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const produce = kept.reduce((s, l) => s + l.standardPrice * l.quantity, 0);
-  const delivery = quoteDelivery(produce, false, undefined, freeDeliveryThreshold);
   const people = adults + kids;
   const chosenZone = served.find((z) => z.slug === zone) ?? null;
+  // Delivery is priced by area, so until there is one the total is the food alone, and says so.
+  const feeZone = notListed ? null : chosenZone;
+  const lowestFee = served.length ? Math.min(...served.map((z) => z.fee)) : undefined;
+  const goods = cart ? cart.subtotal : produce;
+  const delivery = quoteDelivery(goods, false, feeZone?.fee ?? lowestFee, freeDeliveryThreshold);
+  const feeKnown = delivery.isFree || Boolean(feeZone);
+  const total = goods + (feeKnown ? delivery.fee : 0);
 
   // Remember the area for the rest of the site too (the header's "Delivering
   // to…"), the same cookie the area picker elsewhere sets. Best effort.
@@ -238,6 +250,46 @@ export function StartFlow({
   // and a bounced sign-up shouldn't make anyone retype their name.
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
+  const [password, setPassword] = useState("");
+
+  // A reload or the phone's Back button shouldn't cost six screens of answers.
+  // Only the choices are kept, in this tab, for a while: never their name,
+  // contact or password. Read after the first render, which must match the server's.
+  const progressReady = useRef(false);
+  useEffect(() => {
+    const p = readProgress(cart ? "cart" : "plan");
+    if (!p || (initialGoal && p.goal !== initialGoal) || (initialRecipe && !p.picked?.includes(initialRecipe))) return;
+    const z = served.find((x) => x.slug === p.zone) ?? null;
+    const goalOk = MENU_GOALS.some((g) => g.id === p.goal);
+    const dayOk = Boolean(z && p.day && z.deliveryDays.includes(p.day));
+    // Back to the step they were on, or the first one whose answer no longer holds.
+    const at = Math.min(Math.max(0, steps.indexOf(p.step as Step)), steps.length - 1);
+    const broken = steps.findIndex((s) => (s === "goal" && !goalOk) || (s === "area" && !z && !p.notListed) || (s === "day" && !p.notListed && !dayOk));
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (goalOk) setGoal(p.goal);
+    setAdults(p.adults);
+    setKids(p.kids);
+    setDietary(p.dietary);
+    setDietaryDetail(p.dietaryDetail);
+    setPicked(p.picked);
+    setOverrides(p.overrides);
+    setZone(z?.slug ?? null);
+    setNotListed(p.notListed);
+    setDay(dayOk ? p.day : z ? soonestDay(z) : null);
+    setIndex([broken === -1 ? at : Math.min(at, broken), 1]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!progressReady.current) {
+      progressReady.current = true;
+      return;
+    }
+    // Being turned into an account: nothing left to keep, unless it bounces back.
+    if (pending) return clearProgress();
+    saveProgress({ kind: cart ? "cart" : "plan", step, goal, adults, kids, dietary, dietaryDetail, picked, overrides, zone, notListed, day });
+  }, [cart, step, goal, adults, kids, dietary, dietaryDetail, picked, overrides, zone, notListed, day, pending]);
 
   const cta: Record<Step, ReactNode> = {
     cart: cart ? (
@@ -253,7 +305,7 @@ export function StartFlow({
     recipes: recipes.length ? `Continue with ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}` : "Pick a recipe",
     basket: (
       <>
-        Looks good, <RollingNumber value={produce + delivery.fee} format={formatNaira} />
+        Looks good, <RollingNumber value={total} format={formatNaira} />
       </>
     ),
     day: day ? `${DELIVERY_DAY_LABEL[day] ?? day}s it is` : "Pick a day",
@@ -467,8 +519,8 @@ export function StartFlow({
 
                 <div className="hm-panel mt-6 p-5">
                   <div className="flex items-baseline justify-between gap-3">
-                    <RollingNumber value={produce + delivery.fee} format={formatNaira} className="text-[34px] leading-none font-semibold tracking-[-0.045em]" />
-                    <span className="text-[14px] text-(--hm-ink-2)">for the week</span>
+                    <RollingNumber value={total} format={formatNaira} className="text-[34px] leading-none font-semibold tracking-[-0.045em]" />
+                    <span className="text-[14px] text-(--hm-ink-2)">{feeKnown ? "for the week" : "plus delivery"}</span>
                   </div>
                   <div className="mt-4 space-y-2 text-[14px]">
                     <div className="flex justify-between">
@@ -480,7 +532,11 @@ export function StartFlow({
                       {delivery.isFree ? (
                         <span className="rounded-full bg-mint-pop px-2.5 py-0.5 text-[13px] font-semibold">Free</span>
                       ) : (
-                        <span>{formatNaira(delivery.fee)}</span>
+                        <span>
+                          {feeKnown ? "" : "From "}
+                          {formatNaira(delivery.fee)}
+                          {feeKnown ? "" : ", by area"}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -745,10 +801,12 @@ export function StartFlow({
                         {recipes.length} for {people} {people === 1 ? "person" : "people"}
                       </Row>
                       <Row term="Basket">
-                        {kept.length} items, {formatNaira(produce + delivery.fee)}
+                        {kept.length} items, {formatNaira(produce)}
                       </Row>
                     </>
                   )}
+                  {feeZone && <Row term="Delivery fee">{delivery.isFree ? "Free" : formatNaira(delivery.fee)}</Row>}
+                  {feeZone && <Row term="Total">{formatNaira(total)}</Row>}
                   <Row term="Delivery">{chosenZone && day && !notListed ? `${chosenZone.name}, ${DELIVERY_DAY_LABEL[day]}s` : "Not in your area yet"}</Row>
                 </dl>
 
@@ -798,7 +856,7 @@ export function StartFlow({
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                   />
-                  <PasswordInput />
+                  <PasswordInput value={password} onChange={setPassword} />
                 </form>
                 <p className="mt-4 text-[13px] leading-relaxed text-(--hm-ink-3)">
                   Free to join. Next, you&apos;ll see your basket and can pay for it, or leave it for later. By creating an account you agree to our{" "}
@@ -818,10 +876,15 @@ export function StartFlow({
       <div className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-paper-white from-70% to-paper-white/0 pt-6 pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="mx-auto w-[min(560px,calc(100%-32px))]">
           <motion.button
+            // Its own button: turned from "next" into "submit" mid-tap, one tap did both and opened the form with an error.
+            key={step === "account" ? "submit" : "next"}
             type={step === "account" ? "submit" : "button"}
             form={step === "account" ? "start-account" : undefined}
             disabled={!ready[step] || pending}
-            onClick={step === "account" ? undefined : () => go(index + 1)}
+            onClick={(e) => {
+              if (step !== "account") go(index + 1);
+              else if (justMoved()) e.preventDefault();
+            }}
             whileTap={{ scale: press.scale }}
             transition={spring.snappy}
             className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-carbon text-[16px] font-semibold text-paper-white transition-colors disabled:bg-(--hm-tint-2) disabled:text-carbon/60"
@@ -984,19 +1047,21 @@ export function Field({ label, name, ...rest }: { label: string; name: string } 
   );
 }
 
-function PasswordInput() {
+function PasswordInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [show, setShow] = useState(false);
   return (
     <label className="block">
       <span className="mb-1.5 block text-[14px] font-medium">Password</span>
       <span className="relative block">
-        <input name="password" type={show ? "text" : "password"} required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" className={`${INPUT} pr-20`} />
+        <input name="password" value={value} onChange={(e) => onChange(e.target.value)} type={show ? "text" : "password"} required minLength={8} autoComplete="new-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="At least 8 characters" className={`${INPUT} pr-14`} />
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          className="absolute top-1/2 right-2 h-10 -translate-y-1/2 rounded-full px-3 text-[13px] font-semibold text-(--hm-ink-2) hover:text-carbon"
+          aria-label={show ? "Hide password" : "Show password"}
+          aria-pressed={show}
+          className="absolute inset-y-0 right-0 flex w-14 items-center justify-center rounded-r-[18px] text-(--hm-ink-2) hover:text-carbon"
         >
-          {show ? "Hide" : "Show"}
+          <Icon name={show ? "hide" : "show"} size={20} />
         </button>
       </span>
     </label>

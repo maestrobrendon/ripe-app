@@ -1,3 +1,4 @@
+import { currentPerks } from "@/lib/plan-copy";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
@@ -51,7 +52,7 @@ async function knowledge() {
     .join("\n");
   const planLines = [
     "Pay as you go: no fee, standard prices, most recipes, one trial basket, delivery priced by area.",
-    ...tiers.map((t) => `${t.name}: ${formatNaira(t.monthlyFee)} a month, paid once a month. ${t.perks.join("; ")}.`),
+    ...tiers.map((t) => `${t.name}: ${formatNaira(t.monthlyFee)} a month, paid once a month. ${currentPerks(t.perks).join("; ")}.`),
   ].join("\n");
   const zoneLines = zones
     .map((z) =>
@@ -74,7 +75,7 @@ ${zoneLines}`;
 
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`kachi-guest:ip:${ip}`, 12, 60 * 1000).ok) {
+  if (!rateLimit(`kachi-guest:ip:${ip}`, 60, 60 * 1000).ok) {
     return NextResponse.json<GuestKachiReply>({ reply: "Give me a second and ask again.", recipes: [], suggestions: [], retry: true }, { status: 429 });
   }
 

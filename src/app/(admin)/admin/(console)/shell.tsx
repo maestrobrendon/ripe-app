@@ -80,7 +80,7 @@ export function Shell({ items, name, roleLabel, idleMs, children }: { items: Nav
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex print:hidden h-16 items-center gap-3 border-b border-black/5 bg-[#f4f5f1]/85 px-4 backdrop-blur sm:px-8">
-          <button type="button" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-soft-mist/70 lg:hidden" aria-label="Menu" onClick={() => setMenuOpen((o) => !o)}>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-soft-mist/70 lg:hidden" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
               <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
             </svg>
@@ -119,7 +119,8 @@ export function Shell({ items, name, roleLabel, idleMs, children }: { items: Nav
           </div>
         </header>
 
-        {menuOpen && <div className="border-b border-black/5 bg-paper-white px-3 py-4 lg:hidden">{nav}</div>}
+        {/* Fixed under the bar, so it opens in view however far down the page you are. */}
+        {menuOpen && <div className="fixed inset-x-0 top-16 bottom-0 z-30 overflow-y-auto overscroll-contain bg-paper-white px-3 pt-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] lg:hidden print:hidden">{nav}</div>}
 
         <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 print:max-w-none print:p-0">{children}</main>
       </div>

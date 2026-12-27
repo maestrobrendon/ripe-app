@@ -11,7 +11,7 @@ const MAX_QTY = 100_000;
  */
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`cart:ip:${ip}`, 120, 60 * 1000).ok) {
+  if (!rateLimit(`cart:ip:${ip}`, 1200, 60 * 1000).ok) {
     return NextResponse.json({ error: "Slow down a moment." }, { status: 429 });
   }
 

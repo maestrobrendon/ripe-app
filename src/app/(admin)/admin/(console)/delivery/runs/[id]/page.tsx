@@ -20,7 +20,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     where: { id: id.slice(0, 40) },
     include: {
       rider: { select: { id: true, name: true } },
-      orders: { orderBy: { runSequence: "asc" }, select: { id: true, status: true, version: true, customerName: true, zoneName: true, address: true } },
+      orders: { orderBy: { runSequence: "asc" }, select: { id: true, status: true, version: true, customerName: true, zoneName: true, address: true, paidAt: true } },
     },
   });
   if (!run) notFound();
@@ -49,7 +49,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       <RunControls
         run={{ id: run.id, status: run.status, riderId: run.rider?.id ?? null }}
         riders={riders}
-        stops={run.orders.map((o) => ({ id: o.id, ref: orderRef(o.id), version: o.version, status: o.status, statusLabel: STATUS_LABEL[o.status], customer: o.customerName, zone: o.zoneName, address: o.address }))}
+        stops={run.orders.map((o) => ({ id: o.id, ref: orderRef(o.id), version: o.version, status: o.status, statusLabel: STATUS_LABEL[o.status], customer: o.customerName, zone: o.zoneName, address: o.address, unpaid: !o.paidAt }))}
         canPlan={can(role, "delivery.manage_runs")}
         canSettle={can(role, "delivery.update_status") || can(role, "orders.update_status")}
       />

@@ -31,9 +31,9 @@ export function SettingsView({ settings, defaults, changed, canManage }: { setti
         changed={changed.support}
         canManage={canManage}
         warn={settings.support.whatsapp === defaults.support.whatsapp ? "The WhatsApp number is still the placeholder. Customers who tap it reach no one." : undefined}
-        read={(f) => ({ whatsapp: String(f.get("whatsapp") ?? "").replace(/\D/g, ""), email: String(f.get("email") ?? "") })}
+        read={(f) => ({ whatsapp: String(f.get("whatsapp") ?? ""), email: String(f.get("email") ?? "") })}
       >
-        <Field label="WhatsApp number" htmlFor="s-wa" hint="With the country code, e.g. 2348031234567">
+        <Field label="WhatsApp number" htmlFor="s-wa" hint="0803 123 4567 or 2348031234567">
           <Input id="s-wa" name="whatsapp" required inputMode="tel" maxLength={20} defaultValue={settings.support.whatsapp} disabled={!canManage} />
         </Field>
         <Field label="Email" htmlFor="s-email">
@@ -57,7 +57,7 @@ export function SettingsView({ settings, defaults, changed, canManage }: { setti
       <SettingCard
         k="transfer"
         title="Bank transfer"
-        hint="Customers who choose bank transfer at checkout pay into this account, with their order number as the reference. Mark those orders paid once the money arrives. Leave it empty to offer pay on delivery only."
+        hint="Customers who choose bank transfer at checkout pay into this account, with their order number as the reference. Mark those orders paid once the money arrives. Leave it empty to offer paying online only."
         changed={changed.transfer}
         canManage={canManage}
         warn={!settings.transfer.accountNumber ? "No account yet, so checkout offers paying online (Paystack) only." : undefined}

@@ -44,6 +44,12 @@ describe("who can confirm a basket", () => {
 });
 
 describe("4-week cycles", () => {
+  it("shows a day we're closed as skipped, never waiting to be confirmed", async () => {
+    const { weeks } = await basketCycle({ id: "b", createdAt: d("2026-12-20") }, "FRIDAY", zone, d("2026-12-20"), new Date("2026-12-27T09:00:00Z"));
+    expect(weeks.find((w) => w.dateIso.startsWith("2027-01-01"))?.state).toBe("skipped");
+    expect(weeks.find((w) => w.dateIso.startsWith("2027-01-08"))?.state).toBe("to-confirm");
+  });
+
   it("starts on the membership day and rolls every 28 days (Lagos calendar)", () => {
     expect(cycleStart(d("2026-10-01"), new Date("2026-10-18T09:00:00Z"))).toEqual(d("2026-10-01"));
     expect(cycleStart(d("2026-10-01"), new Date("2026-10-29T09:00:00Z"))).toEqual(d("2026-10-29"));

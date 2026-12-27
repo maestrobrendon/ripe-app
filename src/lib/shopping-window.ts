@@ -3,8 +3,8 @@ import type { ShoppingWindowDay } from "@/generated/prisma/enums";
 /**
  * The three days a basket can be scheduled to ship on. Picking one sets when the
  * basket would go out if the customer checks out. It does not start a countdown
- * and it does not authorise a payment. Cutoff times are placeholders until ops
- * confirms them, same status as the subscription pricing tiers.
+ * and it does not authorise a payment. The 6pm cutoff here is every area's cutoff
+ * today; what is enforced is each area's own (DeliveryZone.cutoffHour).
  */
 export const SHOPPING_WINDOW_DAYS: {
   day: ShoppingWindowDay;
@@ -12,9 +12,9 @@ export const SHOPPING_WINDOW_DAYS: {
   dow: number;
   cutoffCopy: string;
 }[] = [
-  { day: "THURSDAY", label: "Thursday", dow: 4, cutoffCopy: "Orders for Thursday close at [cutoff time] on Wednesday" },
-  { day: "FRIDAY", label: "Friday", dow: 5, cutoffCopy: "Orders for Friday close at [cutoff time] on Thursday" },
-  { day: "SATURDAY", label: "Saturday", dow: 6, cutoffCopy: "Orders for Saturday close at [cutoff time] on Friday" },
+  { day: "THURSDAY", label: "Thursday", dow: 4, cutoffCopy: "Orders for Thursday close at 6pm on Wednesday" },
+  { day: "FRIDAY", label: "Friday", dow: 5, cutoffCopy: "Orders for Friday close at 6pm on Thursday" },
+  { day: "SATURDAY", label: "Saturday", dow: 6, cutoffCopy: "Orders for Saturday close at 6pm on Friday" },
 ];
 
 export const SHOPPING_WINDOW_DAY_LABEL: Record<ShoppingWindowDay, string> = {

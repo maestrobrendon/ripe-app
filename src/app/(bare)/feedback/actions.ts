@@ -31,7 +31,7 @@ const list = (a: unknown, n = 12) => (Array.isArray(a) ? a.filter((x): x is stri
  */
 export async function submitFeedback(input: FeedbackInput): Promise<FeedbackResult> {
   const ip = await clientIp();
-  if (!rateLimit(`feedback:ip:${ip}`, 5, 60 * 60 * 1000).ok) return { ok: false, error: "Thanks, we have your answers already. Try again in a little while." };
+  if (!rateLimit(`feedback:ip:${ip}`, 200, 60 * 60 * 1000).ok) return { ok: false, error: "Thanks, we have your answers already. Try again in a little while." };
 
   const user = await getCurrentUser();
   const mood = Number.isInteger(input.mood) && input.mood! >= 1 && input.mood! <= 5 ? input.mood : null;

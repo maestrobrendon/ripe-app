@@ -15,7 +15,7 @@ const MINUTE = 60 * 1000;
 
 export async function POST(request: Request) {
   const ip = await clientIp();
-  if (!rateLimit(`coach:ask:${ip}`, 30, MINUTE).ok) {
+  if (!rateLimit(`coach:ask:${ip}`, 120, MINUTE).ok) {
     return NextResponse.json(
       { id: "throttled", question: "", answer: "That is a lot of questions at once. Give it a moment and try again." },
       { status: 429 },

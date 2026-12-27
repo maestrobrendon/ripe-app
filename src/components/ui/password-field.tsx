@@ -28,7 +28,10 @@ export function PasswordField({ label, labelExtra, id, className, ...props }: Pa
         <input
           id={inputId}
           type={visible ? "text" : "password"}
-          className={`h-12 w-full rounded-xl border border-border bg-paper-white px-4 pr-12 text-[15px] outline-none transition-shadow focus:border-carbon focus:shadow-[0_0_0_3px_rgb(0_0_0/0.08)] ${className ?? ""}`}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`h-12 w-full rounded-xl border border-border bg-paper-white px-4 pr-12 text-[16px] outline-none transition-shadow focus:border-carbon focus:shadow-[0_0_0_3px_rgb(0_0_0/0.08)] ${className ?? ""}`}
           {...props}
         />
         <button

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { ActionResult } from "@/lib/admin/guard";
 import { useAdminAction } from "../step-up";
 import { Alert, Badge, Button, Card, Field, Input } from "../../_ui/kit";
+import { PasswordInput } from "../../_ui/password-input";
 import {
   addPasskeyOptions,
   addPasskeyVerify,
@@ -37,6 +38,11 @@ export function SecurityView(props: { isOwner: boolean; passwordChangedAt: strin
   const router = useRouter();
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  // The buttons can be a screen or more below the message: bring it to them.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [notice]);
   const [codes, setCodes] = useState<string[] | null>(null);
 
   /** Runs an action, shows its outcome, and refreshes the page data on success. */
@@ -54,7 +60,7 @@ export function SecurityView(props: { isOwner: boolean; passwordChangedAt: strin
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {notice && (
-        <div className="lg:col-span-2">
+        <div ref={noticeRef} className="lg:col-span-2">
           <Alert tone={notice.tone}>{notice.text}</Alert>
         </div>
       )}
@@ -274,13 +280,13 @@ function PasswordCard({ changedAt, busy, act }: { changedAt: string | null; busy
         }}
       >
         <Field label="Current password" htmlFor="pw-current">
-          <Input id="pw-current" name="current" type="password" autoComplete="current-password" required />
+          <PasswordInput id="pw-current" name="current" autoComplete="current-password" required />
         </Field>
         <Field label="New password" htmlFor="pw-next">
-          <Input id="pw-next" name="next" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
+          <PasswordInput id="pw-next" name="next" autoComplete="new-password" minLength={12} maxLength={128} required />
         </Field>
         <Field label="New password again" htmlFor="pw-confirm">
-          <Input id="pw-confirm" name="confirm" type="password" autoComplete="new-password" required />
+          <PasswordInput id="pw-confirm" name="confirm" autoComplete="new-password" required />
         </Field>
         <Button type="submit" size="sm" disabled={busy}>
           Change password

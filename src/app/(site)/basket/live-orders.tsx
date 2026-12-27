@@ -10,7 +10,7 @@ import { useCart } from "@/components/cart-provider";
 import { useSupportVerb, useWhatsappHref } from "@/components/support-links";
 import { formatNaira } from "@/lib/format";
 import { CUSTOMER_STEPS, customerStep } from "@/lib/order-status";
-import { awaitingPayment, orderBadge, orderHeadline, paymentLine, type OrderTone } from "@/lib/order-copy";
+import { awaitingPayment, missedPayment, orderBadge, orderHeadline, paymentLine, type OrderTone } from "@/lib/order-copy";
 import { DELIVERY_WINDOW, cutoffLabel, longDate } from "@/lib/delivery-labels";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { cancelOrder, orderAgain } from "./actions";
@@ -67,6 +67,7 @@ function OrderCard({ deliveryId, order: o }: { deliveryId: string; order: LiveOr
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState<null | "cancel" | "again">(null);
   const waiting = awaitingPayment({ paidAt: o.paid ? "paid" : null, paymentMethod: o.paymentMethod, status: o.status });
+  const payable = waiting && !missedPayment({ paidAt: null, paymentMethod: o.paymentMethod, status: o.status, deliveryDate: o.deliveryDateIso });
   const { title, body } = orderHeadline({ ...o, awaitingPayment: waiting });
   const badge = orderBadge({ ...o, awaitingPayment: waiting });
   const step = customerStep(o.status);
@@ -79,7 +80,7 @@ function OrderCard({ deliveryId, order: o }: { deliveryId: string; order: LiveOr
   // A confirmed order that can still change says so beside the cancel button instead.
   const note = o.canCancel && !waiting && (o.status === "RECEIVED" || o.status === "CONFIRMED") ? null : body;
   const payment = paymentLine({ paidAt: o.paid ? o.deliveryDateIso : null, paymentMethod: o.paymentMethod, total: o.total, status: o.status }, formatNaira);
-  const hasActions = waiting || o.rider || o.status === "DELIVERED" || o.status === "FAILED_DELIVERY";
+  const hasActions = payable || o.rider || o.status === "DELIVERED" || o.status === "FAILED_DELIVERY";
 
   const cancel = () =>
     start(async () => {
@@ -135,7 +136,7 @@ function OrderCard({ deliveryId, order: o }: { deliveryId: string; order: LiveOr
 
         {hasActions && !confirming && (
           <div className="mt-4 flex flex-wrap gap-2">
-            {waiting && (
+            {payable && (
               <LinkButton href={`/orders/${o.id}?pay=1`} size="sm">
                 Pay {formatNaira(o.total)} now
               </LinkButton>

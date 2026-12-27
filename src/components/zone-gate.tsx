@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ export function useZone() {
 
 const DISMISSED_KEY = "ripe_zone_dismissed_at";
 const QUIET_FOR = 30 * 86_400_000;
+/** Pages where someone is typing or paying: the question waits until they move on. */
+const QUIET_PAGES = ["/login", "/forgot-password", "/reset-password", "/cart", "/checkout"];
 
 /** Whether a guest closed the area question recently enough not to ask again. */
 function recentlyDismissed() {
@@ -58,13 +60,15 @@ export function ZoneProvider({
   const [email, setEmail] = useState("");
   const [saved, setSaved] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const quiet = QUIET_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const openPicker = useCallback(() => setOpen(true), []);
 
   useBodyScrollLock(open);
 
   useEffect(() => {
-    if (!autoOpen || zoneName || recentlyDismissed()) return;
+    if (!autoOpen || quiet || zoneName || recentlyDismissed()) return;
     // A beat after the page appears, so it reads as a question rather than a
     // wall; and never on top of the cookie banner, which asks first.
     let t = 0;
@@ -77,7 +81,7 @@ export function ZoneProvider({
       window.clearTimeout(t);
       window.removeEventListener(CONSENT_CHOSEN_EVENT, ask);
     };
-  }, [zoneName, autoOpen]);
+  }, [zoneName, autoOpen, quiet]);
 
   useEffect(() => {
     if (open && zones.length === 0) {

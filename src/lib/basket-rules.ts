@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isMember } from "@/lib/order-container";
-import { cutoffFor, DOW, lagosDate } from "@/lib/delivery-dates";
+import { cutoffFor, DOW, isClosedDate, lagosDate } from "@/lib/delivery-dates";
 import type { CycleZone } from "@/lib/delivery";
 import type { Basket } from "@/generated/prisma/client";
 import type { DeliveryDay, OrderStatus } from "@/generated/prisma/enums";
@@ -27,9 +27,14 @@ const DAY = 86_400_000;
 const CYCLE_DAYS = 28;
 const LIVE: OrderStatus[] = ["RECEIVED", "CONFIRMED", "PICKING", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED", "FAILED_DELIVERY"];
 
-/** A free account has used its trial once it has an order that wasn't cancelled. */
+/**
+ * A free account has used its trial once it has an order that wasn't
+ * cancelled. One that was never paid before its day passed didn't go out,
+ * so it doesn't count.
+ */
 export async function trialUsed(userId: string) {
-  return (await prisma.order.count({ where: { userId, status: { in: LIVE } } })) > 0;
+  const missed = { status: "RECEIVED" as const, paidAt: null, deliveryDate: { lt: lagosDate(new Date()) } };
+  return (await prisma.order.count({ where: { userId, status: { in: LIVE }, NOT: missed } })) > 0;
 }
 
 export type ConfirmRight = { ok: true; trial: boolean } | { ok: false; reason: "trial-used" };
@@ -83,7 +88,8 @@ export async function basketCycle(
       const state: CycleWeekState = order.status === "DELIVERED" ? "delivered" : order.status === "OUT_FOR_DELIVERY" ? "on-the-way" : "confirmed";
       return { dateIso: d.toISOString(), state, orderId: order.id };
     }
-    if (skips.some((s) => s.opensAt.getTime() === d.getTime())) return { dateIso: d.toISOString(), state: "skipped", orderId: null };
+    // A holiday reads as a skipped week: nothing to confirm, and nothing missed.
+    if (isClosedDate(d) || skips.some((s) => s.opensAt.getTime() === d.getTime())) return { dateIso: d.toISOString(), state: "skipped", orderId: null };
     const closes = cutoffFor(d, cutoffHour).getTime();
     if (closes <= basket.createdAt.getTime()) return { dateIso: d.toISOString(), state: "before", orderId: null };
     if (now.getTime() >= closes) return { dateIso: d.toISOString(), state: "missed", orderId: null };

@@ -23,7 +23,9 @@ export async function POST(request: Request) {
   const reference = event.data?.reference;
   // Only our own references; anything else on the account isn't ours to record.
   if (event.event === "charge.success" && reference?.startsWith("BSK-PAY-")) {
-    await settlePayment(reference, "webhook");
+    const r = await settlePayment(reference, "webhook");
+    // Paid, but we couldn't confirm it with Paystack just now: ask for another try, or it would never be recorded.
+    if (!r.ok && r.status === "PENDING") return NextResponse.json({ retry: true }, { status: 503 });
   }
   // Paystack retries anything that isn't a 200, so every handled event gets one.
   return NextResponse.json({ received: true });

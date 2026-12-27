@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   // Our own budget on top of Gemini's: cheap to check, and it means most
   // "too many requests" moments never even reach the provider.
   const ip = await clientIp();
-  if (!rateLimit(`assistant:user:${user.id}`, 20, 60 * 1000).ok || !rateLimit(`assistant:ip:${ip}`, 60, 60 * 1000).ok) {
+  if (!rateLimit(`assistant:user:${user.id}`, 20, 60 * 1000).ok || !rateLimit(`assistant:ip:${ip}`, 200, 60 * 1000).ok) {
     return NextResponse.json({ reply: "Give me a second and try again.", retry: true }, { status: 429 });
   }
 

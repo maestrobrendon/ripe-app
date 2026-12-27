@@ -62,7 +62,7 @@ export function BuyBox({
       <p className="mt-1 text-sm text-muted">
         {cart.freeDelivery
           ? "Free delivery on your membership."
-          : `Delivery ${formatNaira(cart.deliveryFee)} to your area, free on orders over ${formatNaira(freeAt)}.`}
+          : `Delivery ${cart.areaKnown ? `${formatNaira(cart.deliveryFee)} to your area` : `from ${formatNaira(cart.deliveryFee)}, depending on your area`}, free on orders over ${formatNaira(freeAt)}.`}
       </p>
 
       <div className="mt-5">

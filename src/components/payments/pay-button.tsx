@@ -45,11 +45,12 @@ export function PayButton({
   const [message, setMessage] = useState<string | null>(null);
   const autoStarted = useRef(false);
 
-  const check = async (reference: string) => {
+  const check = async (reference: string, closed = false) => {
     setPhase("checking");
     // A transfer or USSD payment can take a moment to land: check a few times.
-    for (let i = 0; i < 6; i++) {
-      const r = await confirmPayment(reference);
+    // If they closed the window, once: they probably just changed their mind.
+    for (let i = 0; i < (closed ? 1 : 6); i++) {
+      const r = await confirmPayment(reference).catch(() => ({ ok: false as const, status: "PENDING" as const, message: "" }));
       if (r.ok) {
         setPhase("done");
         setMessage(null);
@@ -70,7 +71,12 @@ export function PayButton({
         haptic("error");
         return;
       }
-      await new Promise((ok) => setTimeout(ok, 2500));
+      if (!closed) await new Promise((ok) => setTimeout(ok, 2500));
+    }
+    if (closed) {
+      setPhase("idle");
+      setMessage("You closed the payment window. Already sent a transfer? Don't pay again: it shows here once it lands. If not, tap to pay when you're ready.");
+      return;
     }
     setPhase("error");
     setMessage("Your bank is still confirming the payment. It will show here as paid once it does; there's no need to pay again.");
@@ -80,7 +86,8 @@ export function PayButton({
     if (phase === "opening" || phase === "paying" || phase === "checking") return;
     setMessage(null);
     setPhase("opening");
-    const s = await start();
+    // A dropped connection mustn't leave the button stuck on "Opening…".
+    const s = await start().catch(() => ({ ok: false as const, error: "We couldn't reach the payment page. Check your connection and try again." }));
     if (!s.ok) {
       setPhase("error");
       setMessage(s.error);
@@ -112,8 +119,8 @@ export function PayButton({
         },
         onCancel: () => {
           window.clearTimeout(watchdog);
-          setPhase("idle");
-          setMessage("Payment cancelled. Nothing was charged.");
+          // Never "nothing was charged": a transfer may already be on its way.
+          void check(s.reference, true);
         },
         onError: () => {
           window.clearTimeout(watchdog);
@@ -129,10 +136,25 @@ export function PayButton({
   useEffect(() => {
     if (!autoStart || autoStarted.current) return;
     autoStarted.current = true;
+    // Once only: with pay=1 left in the address, Back from Paystack's page (or a
+    // reload) would start another payment and send them straight there again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("pay");
+    window.history.replaceState(null, "", url.pathname + url.search);
     void pay();
     // Once, when the button first appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
+
+  // Back from Paystack's page can bring this one back exactly as it was left,
+  // button still waiting: make it work again.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) setPhase((p) => (p === "done" ? p : "idle"));
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
 
   if (phase === "done") {
     return (
@@ -140,7 +162,7 @@ export function PayButton({
         <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5 shrink-0" aria-hidden>
           <path d="M4.5 10.5l3.5 3.5 7.5-8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Paid. Thank you. Your receipt is on its way by email.
+        Paid. Thank you.
       </p>
     );
   }

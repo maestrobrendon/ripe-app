@@ -26,6 +26,8 @@ type OrderForEmail = {
   total: number;
   address: string;
   zoneName: string;
+  /** Null while it still has to be paid. */
+  paidAt?: Date | null;
 };
 
 function orderLink(o: OrderForEmail) {
@@ -42,17 +44,19 @@ async function send(to: string | null, subject: string, content: EmailContent) {
 export async function sendOrderConfirmation(o: OrderForEmail & { items: { name: string; quantity: number }[] }) {
   const first = o.customerName.split(/\s+/)[0];
   const list = o.items.slice(0, 12).map((i) => `${i.name} × ${i.quantity}`).join(", ") + (o.items.length > 12 ? ", and more" : "");
-  await send(o.customerEmail, `Order ${ref(o.id)} confirmed`, {
-    tag: { label: "Order confirmed", tone: "mint" },
-    heading: `Thanks, ${first}. Your basket is in.`,
-    paragraphs: [list],
+  // An order only counts once it's paid, so an unpaid one is never called confirmed.
+  const unpaid = o.total > 0 && o.paidAt === null;
+  await send(o.customerEmail, unpaid ? `Order ${ref(o.id)}: pay to confirm it` : `Order ${ref(o.id)} confirmed`, {
+    tag: unpaid ? { label: "Waiting for payment", tone: "sun" } : { label: "Order confirmed", tone: "mint" },
+    heading: unpaid ? `Thanks, ${first}. We're holding your basket.` : `Thanks, ${first}. Your basket is in.`,
+    paragraphs: unpaid ? [list, "It's confirmed as soon as your payment reaches us. If you've just paid, there's nothing more to do."] : [list],
     rows: [
       ["Arriving", day(o.deliveryDate)],
       ["To", `${o.address} (${o.zoneName})`],
       ["Total", formatNaira(o.total)],
       ["Order", ref(o.id)],
     ],
-    button: { href: orderLink(o), label: "Track your order" },
+    button: { href: orderLink(o), label: unpaid ? "See your order and pay" : "Track your order" },
   });
 }
 

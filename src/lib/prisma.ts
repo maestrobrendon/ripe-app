@@ -9,7 +9,12 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient() {
   const adapter = new PrismaPg({ connectionString: dbConnectionString() });
-  return new PrismaClient({ adapter });
+  return new PrismaClient({
+    adapter,
+    // Packing an order or receiving stock makes several round trips per product, and
+    // Prisma's own 5 seconds cut a seven-item basket off halfway (nothing was saved).
+    transactionOptions: { maxWait: 10_000, timeout: 30_000 },
+  });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

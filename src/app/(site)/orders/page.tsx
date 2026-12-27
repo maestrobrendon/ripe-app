@@ -115,14 +115,14 @@ function Group({ title, orders }: { title: string; orders: Row[] }) {
         {orders.map((o) => (
           <li key={o.id}>
             <Link href={`/orders/${o.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.025] active:bg-black/[0.05]">
-              <div className="flex shrink-0 -space-x-3">
+              <div className="hidden shrink-0 -space-x-3 min-[480px]:flex">
                 {o.items.map((i, n) => (
                   <ProductImage key={n} publicId={i.product.cloudinaryPublicId} alt="" emoji={i.product.imageEmoji} sizes="40px" rounded="rounded-full" className="size-10 border-2 border-surface" emojiClassName="text-lg" />
                 ))}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{shortDate(o.deliveryDate)}</p>
-                <p className="truncate text-xs text-muted">
+                <p className="font-semibold whitespace-nowrap">{shortDate(o.deliveryDate)}</p>
+                <p className="text-xs text-muted sm:truncate">
                   {orderRef(o.id)} · {o._count.items} item{o._count.items === 1 ? "" : "s"} · {formatNaira(o.total)}
                   {!o.paidAt && o.status === "DELIVERED" ? " · not paid yet" : ""}
                   {o._count.issues ? " · problem reported" : ""}

@@ -10,8 +10,8 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { transferReady } from "@/lib/site-settings-schema";
 import { paystackReady } from "@/lib/paystack";
 import { isBuyable } from "@/lib/product";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
-import { normalizePhone, phoneVariants } from "@/lib/phone";
+import { rateLimit } from "@/lib/rate-limit";
+import { isCompletePhone, normalizePhone, phoneVariants } from "@/lib/phone";
 import { isMember, ownedDelivery, priceFor, rememberActiveDelivery } from "@/lib/order-container";
 import { getDeliveryCycle } from "@/lib/delivery";
 import { ADDRESS_SELECT, addressLine, saveAddress, type AddressInput } from "@/lib/addresses";
@@ -54,11 +54,9 @@ const LIVE = { notIn: ["CANCELLED", "REFUNDED"] as ("CANCELLED" | "REFUNDED")[] 
  * it exists, or a transfer that staff mark as paid. It's confirmed once paid.
  */
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
-  const ip = await clientIp();
-  if (!rateLimit(`checkout:ip:${ip}`, 10, 10 * 60 * 1000).ok) return { ok: false, error: "Too many tries. Give it a few minutes and try again." };
-
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Sign in again to place this order." };
+  if (!rateLimit(`checkout:user:${user.id}`, 10, 10 * 60 * 1000).ok) return { ok: false, error: "Too many tries. Give it a few minutes and try again." };
   const basket = await ownedDelivery(user.id, input.basketId);
   if (!basket) return { ok: false, error: "We couldn't find that basket. Go back to Home and try again." };
   // A free account confirms one trial basket; after that, baskets are for members.
@@ -68,7 +66,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   const name = input.name.trim().slice(0, 120);
   if (!name) return { ok: false, error: "Add your name, so the rider knows who to ask for." };
   const phone = normalizePhone(input.phone);
-  if (!phone) return { ok: false, error: "Add a phone number the rider can call, like 0803 123 4567." };
+  if (!phone || !isCompletePhone(input.phone)) return { ok: false, error: "Add a phone number the rider can call, like 0803 123 4567." };
   const email = input.email.trim().toLowerCase().slice(0, 254);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "That email doesn't look right. Leave it empty if you'd rather not." };
 
@@ -188,7 +186,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
       dedupeKey: `order.placed:${order.id}`,
       whatsapp: {
         to: phone,
-        text: `Basket: ${basketName(basket)} is confirmed for ${longDate(cycle.date)}, 9am to 5pm (order ${ref}). ${snapshot.length} items, ${formatNaira(total)}. ${payLine} You can change it until ${cutoffLabel(cycle.cutoff)}. ${link}`,
+        text: `Basket: ${basketName(basket)} is ${total === 0 ? "confirmed" : "booked in"} for ${longDate(cycle.date)}, 9am to 5pm (order ${ref}). ${snapshot.length} items, ${formatNaira(total)}. ${payLine} You can change it until ${cutoffLabel(cycle.cutoff)}. ${link}`,
       },
     }).catch(() => {}),
   ]);

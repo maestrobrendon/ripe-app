@@ -18,7 +18,7 @@ export async function startGift(d: GiftDraft): Promise<StartResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Sign in to send a gift." };
   const ip = await clientIp();
-  if (!rateLimit(`gift:ip:${ip}`, 10, 60 * 60 * 1000).ok) return { ok: false, error: "Too many tries. Give it a few minutes." };
+  if (!rateLimit(`gift:ip:${ip}`, 60, 60 * 60 * 1000).ok) return { ok: false, error: "Too many tries. Give it a few minutes." };
 
   const value = GIFT_VALUES.find((v) => v.amount === d.amount);
   const recipientName = d.recipientName.trim().slice(0, 80);

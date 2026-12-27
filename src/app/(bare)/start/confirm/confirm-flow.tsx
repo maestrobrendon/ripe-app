@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { press, spring } from "@/lib/motion/tokens";
 import { haptic } from "@/lib/haptics";
 import { track } from "@/lib/analytics";
 import { formatNaira } from "@/lib/format";
+import { isCompletePhone } from "@/lib/phone";
 import { Icon } from "@/components/ui/icon";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { placeOrder, type PaymentChoice } from "@/app/(site)/checkout/actions";
 import { Field, Kachi, Title } from "../start-flow";
+import { clearProgress } from "../progress";
 
 /*
  * After the account: three short screens, same look as sign-up.
@@ -50,6 +52,8 @@ export function ConfirmFlow(p: {
   const steps = !p.online && p.transfer ? (["basket", "pay", "where"] as const) : (["basket", "where"] as const);
   type Step = (typeof steps)[number];
   const [[index, dir], setIndex] = useState<[number, 1 | -1]>([0, 1]);
+  // The account exists now: sign-up on this phone starts fresh for the next person.
+  useEffect(clearProgress, []);
   const step: Step = steps[index];
   const go = (to: number) => {
     setIndex(([from]) => [to, to >= from ? 1 : -1]);
@@ -60,10 +64,11 @@ export function ConfirmFlow(p: {
   const paysNow = total > 0 && (p.online || Boolean(p.transfer));
   const [line1, setLine1] = useState("");
   const [landmark, setLandmark] = useState("");
+  // Asked for when there isn't one, or the one saved is missing digits.
+  const needsPhone = !isCompletePhone(p.contact.phone);
   const [phone, setPhone] = useState(p.contact.phone);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const needsPhone = !p.contact.phone;
 
   const finish = () => {
     haptic("light");

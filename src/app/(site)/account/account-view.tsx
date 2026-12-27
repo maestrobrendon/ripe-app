@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { PasswordField } from "@/components/ui/password-field";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useCart } from "@/components/cart-provider";
@@ -617,10 +618,9 @@ function ContactForm({ name, phone, email, hasPassword, onSaved, onError }: Prop
       <input id="em" type="email" inputMode="email" value={e} onChange={(ev) => setE(ev.target.value)} autoComplete="email" className={FIELD} />
       {contactChanged && hasPassword && (
         <>
-          <label className={LABEL} htmlFor="cpw">
-            Current password
-          </label>
-          <input id="cpw" type="password" value={pw} onChange={(ev) => setPw(ev.target.value)} autoComplete="current-password" className={FIELD} />
+          <div className="mt-4">
+            <PasswordField id="cpw" label="Current password" value={pw} onChange={(ev) => setPw(ev.target.value)} autoComplete="current-password" />
+          </div>
           <p className="mt-1.5 text-[13px] text-muted">To keep your account safe, changing your phone or email needs your password.</p>
         </>
       )}

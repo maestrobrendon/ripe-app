@@ -16,7 +16,9 @@ export function CartView() {
   const signedIn = cart.container === "delivery";
   const [ideasOpen, setIdeasOpen] = useState(false);
   const delivery = quoteDelivery(cart.subtotal, cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
-  const total = cart.subtotal + delivery.fee;
+  // Delivery is priced by area: until we know theirs, the total is the food alone, and says so.
+  const feeKnown = delivery.isFree || cart.areaKnown;
+  const total = cart.subtotal + (feeKnown ? delivery.fee : 0);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10 sm:px-6">
@@ -98,10 +100,10 @@ export function CartView() {
             </div>
             <div className="mt-2 flex justify-between">
               <span className="text-muted">Delivery</span>
-              <span>{delivery.isFree ? "Free" : formatNaira(delivery.fee)}</span>
+              <span>{delivery.isFree ? "Free" : `${cart.areaKnown ? "" : "From "}${formatNaira(delivery.fee)}`}</span>
             </div>
             <div className="mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
-              <span>Total</span>
+              <span>{feeKnown ? "Total" : "Total before delivery"}</span>
               <span>{formatNaira(total)}</span>
             </div>
 

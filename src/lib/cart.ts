@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { getOrCreateActiveDelivery, readActiveDelivery, writeDeliveryLine, OrderError } from "@/lib/order-container";
 import { zoneForUser } from "@/lib/delivery";
+import { getActiveZone } from "@/lib/zone";
 import { getLogistics, zoneFee } from "@/lib/delivery-logistics";
 import { basketLabels, orderPhrase } from "@/lib/delivery-labels";
 
@@ -50,8 +51,10 @@ export type CartView = {
   isSubscriber: boolean;
   /** On a plan that includes delivery (Member Plus). */
   freeDelivery: boolean;
-  /** The customer's area fee, or the default when no area is known. */
+  /** The customer's area fee, or the lowest of any area when theirs isn't known. */
   deliveryFee: number;
+  /** Whether deliveryFee is for their own area; if not, it's shown as "from". */
+  areaKnown: boolean;
   /** Order value for free delivery (a site setting). */
   freeDeliveryThreshold: number;
   /** "cart" for a guest; "delivery" for a signed-in customer. */
@@ -62,7 +65,7 @@ export type CartView = {
   deliveryLabel: string | null;
 };
 
-type Who = Pick<CartView, "isSubscriber" | "freeDelivery" | "deliveryFee" | "freeDeliveryThreshold">;
+type Who = Pick<CartView, "isSubscriber" | "freeDelivery" | "deliveryFee" | "areaKnown" | "freeDeliveryThreshold">;
 type Container = Pick<CartView, "container" | "deliveryId" | "deliveryLabel">;
 
 const GUEST: Container = { container: "cart", deliveryId: null, deliveryLabel: null };
@@ -116,13 +119,16 @@ function buildView(items: { quantity: number; product: import("@/generated/prism
 
 async function whoFor(user: Awaited<ReturnType<typeof getCurrentUser>>): Promise<Who> {
   const [settings, logistics] = await Promise.all([getSiteSettings(), getLogistics()]);
-  const zone = user ? await zoneForUser(user.id) : null;
+  // A guest's area is the one they picked (a cookie); a customer's comes from their address.
+  const zone = (user ? await zoneForUser(user.id) : null) ?? (await getActiveZone());
+  const served = zone ? [] : await prisma.deliveryZone.findMany({ where: { isServed: true }, select: { id: true, deliveryFee: true } });
   return {
     freeDeliveryThreshold: settings.delivery.freeThreshold,
     isSubscriber: Boolean(user?.subscriptionTierId),
     freeDelivery: hasFreeDelivery(user?.subscriptionTier?.slug),
     // The area's fee: by distance from the depot when Logistics prices that way.
-    deliveryFee: zone ? zoneFee(zone, logistics) : user?.deliveryZone ? zoneFee(user.deliveryZone, logistics) : BASE_DELIVERY_FEE,
+    deliveryFee: zone ? zoneFee(zone, logistics) : served.length ? Math.min(...served.map((z) => zoneFee(z, logistics))) : BASE_DELIVERY_FEE,
+    areaKnown: Boolean(zone),
   };
 }
 

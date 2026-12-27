@@ -10,6 +10,8 @@ import { notify } from "@/lib/notify";
 import { appOrigin } from "@/lib/site";
 import { formatNaira } from "@/lib/format";
 import { orderRef } from "@/lib/delivery-labels";
+import { missedPayment } from "@/lib/order-copy";
+import { alertOwners } from "@/lib/admin/alerts";
 import { deliverGift } from "@/lib/gifts";
 
 /*
@@ -58,6 +60,14 @@ export function channelLabel(channel: string | null, last4?: string | null): str
   }
 }
 
+/**
+ * Paystack needs an email for every payment, but a customer can sign up with
+ * just a phone number. They pay under an address of their own on our domain
+ * (one each, so Paystack never mixes two customers up); our receipt is
+ * skipped, and the order page and WhatsApp say it's paid.
+ */
+const payerEmail = (email: string | null | undefined, userId: string) => email || `customer-${userId}@getbasket.ng`;
+
 export type StartResult = ({ ok: true } & StartedPayment & { publicKey: string }) | { ok: false; error: string };
 
 function started(p: StartedPayment): StartResult {
@@ -69,14 +79,20 @@ export async function startOrderPayment(userId: string, orderId: string): Promis
   if (!paystackReady()) return { ok: false, error: "Paying online isn't available right now. Try again shortly, or pay by transfer." };
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId },
-    select: { id: true, total: true, paidAt: true, status: true, customerEmail: true, accessToken: true, user: { select: { email: true } } },
+    select: { id: true, total: true, paidAt: true, status: true, paymentMethod: true, deliveryDate: true, customerEmail: true, accessToken: true, user: { select: { email: true } } },
   });
   if (!order) return { ok: false, error: "We couldn't find that order." };
   if (order.paidAt) return { ok: false, error: "This order is already paid." };
   if (!(PAYABLE_STATUSES as readonly string[]).includes(order.status)) return { ok: false, error: "This order can't be paid for any more." };
   if (order.total <= 0) return { ok: false, error: "There's nothing left to pay on this order." };
-  const email = order.customerEmail ?? order.user?.email;
-  if (!email) return { ok: false, error: "Add an email to your account first: Paystack sends your receipt there." };
+  // Its day has gone and it never went out: don't take money for it.
+  if (missedPayment(order)) return { ok: false, error: "This order's delivery day has passed. Confirm your basket again for the next one." };
+  const email = payerEmail(order.customerEmail ?? order.user?.email, userId);
+
+  // They may have paid already (a transfer that landed after the window was
+  // closed): check the last attempt with Paystack before opening another.
+  const last = await prisma.payment.findFirst({ where: { orderId: order.id, status: "PENDING" }, orderBy: { createdAt: "desc" }, select: { reference: true } });
+  if (last && (await settlePayment(last.reference, "page")).ok) return { ok: false, error: "Your earlier payment has come through, so this order is paid. Refresh to see it." };
 
   const reference = newReference();
   await prisma.payment.create({ data: { reference, kind: "ORDER", amount: order.total, userId, orderId: order.id } });
@@ -104,7 +120,6 @@ export async function startMembershipPayment(userId: string, tierId: string): Pr
     prisma.subscriptionTier.findUnique({ where: { id: tierId }, select: { id: true, name: true, monthlyFee: true } }),
   ]);
   if (!user || !tier) return { ok: false, error: "We couldn't find that plan." };
-  if (!user.email) return { ok: false, error: "Add an email to your account first: Paystack sends your receipt there." };
   if (tier.monthlyFee <= 0) return { ok: false, error: "This plan is free: there's nothing to pay." };
 
   const reference = newReference();
@@ -112,7 +127,7 @@ export async function startMembershipPayment(userId: string, tierId: string): Pr
   try {
     return started(
       await initializeTransaction({
-        email: user.email,
+        email: payerEmail(user.email, userId),
         amount: tier.monthlyFee,
         reference,
         callbackUrl: `${appOrigin()}/api/payments/paystack/callback`,
@@ -130,13 +145,12 @@ export async function startGiftPayment(userId: string, giftId: string): Promise<
   if (!paystackReady()) return { ok: false, error: "Paying online isn't available right now." };
   const gift = await prisma.gift.findFirst({ where: { id: giftId, senderId: userId, status: "PENDING" }, include: { sender: { select: { email: true } } } });
   if (!gift) return { ok: false, error: "We couldn't find that gift. Start again." };
-  if (!gift.sender.email) return { ok: false, error: "Add an email to your account first: Paystack sends your receipt there." };
   const reference = newReference();
   await prisma.payment.create({ data: { reference, kind: "GIFT", amount: gift.amount, userId, giftId: gift.id } });
   try {
     return started(
       await initializeTransaction({
-        email: gift.sender.email,
+        email: payerEmail(gift.sender.email, userId),
         amount: gift.amount,
         reference,
         callbackUrl: `${appOrigin()}/api/payments/paystack/callback`,
@@ -201,25 +215,41 @@ export async function settlePayment(reference: string, source: "page" | "callbac
 
   const how = channelLabel(tx.channel, tx.cardLast4);
   const paidAt = tx.paidAt ?? new Date();
-  // Only the first caller to flip it from PENDING applies its effect.
-  const flipped = await prisma.payment.updateMany({
-    where: { reference, status: { not: "SUCCESS" } },
-    data: { status: "SUCCESS", paidAt, channel: tx.channel, cardLast4: tx.cardLast4, gatewayId: String(tx.id), failureReason: null },
+  // Only the first caller to flip it from PENDING applies its effect. An order
+  // is marked paid in the same transaction, so the two can never disagree.
+  // Money for an order that's already paid, or was cancelled, needs giving back.
+  let refundDue: "already paid" | "cancelled" | null = null;
+  const applied = await prisma.$transaction(async (db) => {
+    const { count } = await db.payment.updateMany({
+      where: { reference, status: { not: "SUCCESS" } },
+      data: { status: "SUCCESS", paidAt, channel: tx.channel, cardLast4: tx.cardLast4, gatewayId: String(tx.id), failureReason: null },
+    });
+    if (count === 0) return false;
+    if (payment.kind === "ORDER" && orderId) {
+      const marked = await db.order.updateMany({ where: { id: orderId, paidAt: null }, data: { paidAt, paymentMethod: `Paid online (${how})`, version: { increment: 1 } } });
+      const now = await db.order.findUnique({ where: { id: orderId }, select: { status: true } });
+      if (marked.count === 0) refundDue = "already paid";
+      else if (now?.status === "CANCELLED" || now?.status === "REFUNDED") refundDue = "cancelled";
+      await db.orderEvent.create({
+        data: {
+          orderId,
+          kind: "NOTE",
+          actorName: "Paystack",
+          note: `Paid ${formatNaira(payment.amount)} online by ${how} · Paystack ${reference}${refundDue ? ` · REFUND NEEDED: this order was ${refundDue}` : ""}`,
+        },
+      });
+    }
+    return true;
   });
-  if (flipped.count === 0) return { ok: true, kind: payment.kind, orderId, accessToken: payment.order?.accessToken ?? null, alreadySettled: true, giftCode: payment.gift?.code };
+  if (!applied) return { ok: true, kind: payment.kind, orderId, accessToken: payment.order?.accessToken ?? null, alreadySettled: true, giftCode: payment.gift?.code };
 
   if (payment.kind === "ORDER" && payment.order) {
     const order = payment.order;
-    if (!order.paidAt) {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          paidAt,
-          paymentMethod: `Paid online (${how})`,
-          version: { increment: 1 },
-          events: { create: { kind: "NOTE", actorName: "Paystack", note: `Paid ${formatNaira(payment.amount)} online by ${how} · Paystack ${reference}` } },
-        },
-      });
+    if (refundDue) {
+      await alertOwners("A payment needs refunding", [
+        `${formatNaira(payment.amount)} came in for order ${orderRef(order.id)}, which was ${refundDue}.`,
+        `Refund it in Paystack: reference ${reference}.`,
+      ]).catch(() => {});
     }
     const link = `${appOrigin()}/orders/${order.id}?t=${encodeURIComponent(order.accessToken)}`;
     await Promise.all([
