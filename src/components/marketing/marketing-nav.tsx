@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { MagneticLink, setScrollLocked } from "@/app/(bare)/home-next/parts/runtime";
+import { useHeroPassed } from "@/lib/use-hero-passed";
 import "@/app/(bare)/home-menu/home-menu.css";
 
 /**
@@ -38,6 +39,10 @@ export function MarketingNav({
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // Below desktop, the hero's own "Try your first basket" is the one invitation
+  // on the first screen; the header offers Sign in there, and its own button
+  // once the hero's has scrolled away.
+  const heroPassed = useHeroPassed();
 
   useEffect(() => {
     if (variant !== "home") return;
@@ -107,12 +112,12 @@ export function MarketingNav({
           {!signedIn && (
             <Link
               href="/login"
-              className="hidden h-10 items-center rounded-full bg-[var(--hm-tint)] px-4 text-[14px] font-semibold transition-colors hover:bg-[var(--hm-tint-2)] sm:inline-flex"
+              className={`h-10 items-center rounded-full px-4 text-[14px] font-semibold transition-colors sm:inline-flex ${heroPassed ? "hidden" : "inline-flex"} ${solid ? "bg-[var(--hm-tint)] hover:bg-[var(--hm-tint-2)]" : "bg-paper-white hover:bg-[var(--hm-tint)]"}`}
             >
               Sign in
             </Link>
           )}
-          <MagneticLink href={signedIn ? "/basket" : "/start"} size="md" className="h-10! px-4.5! text-[14px]!">
+          <MagneticLink href={signedIn ? "/basket" : "/start"} size="md" className={`h-10! px-4.5! text-[14px]! ${heroPassed ? "" : "max-lg:hidden"}`}>
             {signedIn ? "Open your basket" : "Try a basket"}
           </MagneticLink>
           <button
@@ -121,7 +126,7 @@ export function MarketingNav({
             aria-expanded={open}
             aria-controls="marketing-menu"
             aria-label={open ? "Close the menu" : "Open the menu"}
-            className="grid h-10 w-10 place-items-center rounded-full bg-[var(--hm-tint)] lg:hidden"
+            className={`grid h-10 w-10 place-items-center rounded-full transition-colors lg:hidden ${solid ? "bg-[var(--hm-tint)]" : "bg-paper-white"}`}
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
               {open ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3.5 6.5h13M3.5 13.5h13" />}

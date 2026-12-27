@@ -148,6 +148,8 @@ const VARIANT = {
   light: "bg-paper-white text-carbon border border-carbon",
   /** Borderless, on the leaf tint. For the /home-menu draft's quieter buttons. */
   soft: "bg-[#e8ede3] text-carbon hover:bg-[#dfe6d8]",
+  /** Borderless white, for a quieter button on a coloured field (the hero's sky), where soft turns muddy. */
+  white: "bg-paper-white text-carbon hover:bg-[#f3f5f0]",
 } as const;
 
 const SIZE = {

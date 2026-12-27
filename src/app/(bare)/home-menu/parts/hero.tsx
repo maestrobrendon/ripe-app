@@ -285,11 +285,14 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
             Pick what you like and your day. It keeps coming, with recipes so you actually eat it.
           </p>
 
-          <div className="hm-rise mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "0.55s" } as CSSProperties}>
+          {/* On phones a matched pair, one width, stacked; side by side from
+              tablets up. data-hero-cta: while these are on screen the header and
+              Kachi's launcher hold back (use-hero-passed.ts). */}
+          <div data-hero-cta className="hm-rise mt-8 grid w-full max-w-[19rem] gap-3 sm:flex sm:w-auto sm:max-w-none sm:justify-center" style={{ "--d": "0.55s" } as CSSProperties}>
             <MagneticLink href={signedIn ? "/basket" : "/start"} arrow>
               {signedIn ? "Open your basket" : "Try your first basket"}
             </MagneticLink>
-            <MagneticLink href="#menu" variant="soft">
+            <MagneticLink href="#menu" variant="white">
               See this week&apos;s recipes
             </MagneticLink>
           </div>

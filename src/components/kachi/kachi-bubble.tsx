@@ -13,6 +13,7 @@ import { KachiCardView, RichText } from "./kachi-cards";
 import { scopeName, useKachiConversation } from "./use-kachi-conversation";
 import { ComposerTools, PhotoPreview } from "./composer-tools";
 import { clock, since, track } from "@/lib/analytics";
+import { useHeroPassed } from "@/lib/use-hero-passed";
 
 /**
  * Kachi, on every page: a small mark in the corner that opens a chat.
@@ -114,6 +115,9 @@ function useFrame() {
     return () => io.disconnect();
   }, [pathname]);
 
+  // On phones it also waits until the homepage hero's own buttons have scrolled away.
+  const heroPassed = useHeroPassed();
+
   useEffect(() => {
     if (!open) return;
     const t = window.setTimeout(() => inputRef.current?.focus(), 250);
@@ -130,7 +134,7 @@ function useFrame() {
   }, [open, close, isDesktop]);
 
   const pageContext = () => `${pageTitle || document.title} (${pathname})`;
-  return { pathname, reduce, hidden, isDesktop, open, setOpen, close, atFooter, launcherRef, inputRef, pageTitle, pageContext, barShown: usePinnedBar() };
+  return { pathname, reduce, hidden, isDesktop, open, setOpen, close, atFooter, heroPassed, launcherRef, inputRef, pageTitle, pageContext, barShown: usePinnedBar() };
 }
 
 type Frame = ReturnType<typeof useFrame>;
@@ -193,10 +197,12 @@ function BubbleFrame({
   yieldToBars?: boolean;
   children: React.ReactNode;
 }) {
-  const { reduce, isDesktop, open, close, atFooter, launcherRef, inputRef, barShown } = frame;
+  const { reduce, isDesktop, open, close, atFooter, heroPassed, launcherRef, inputRef, barShown } = frame;
   // On a phone, a page's own pinned bar (Confirm basket, Get the ingredients) holds the bottom of
   // the screen: Kachi's button steps aside rather than sit on it. "Ask Kachi" stays in the header.
   const stepAside = (atFooter || (yieldToBars && barShown && !isDesktop)) && !open;
+  // In CSS as well as inert, so the server's first paint already leaves the button out on phones.
+  const waitForHero = !heroPassed && !open;
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
@@ -205,8 +211,8 @@ function BubbleFrame({
   return (
     <>
       <div
-        className={`fixed right-4 z-(--z-dock) flex flex-col items-end gap-3 transition-[opacity,translate] duration-300 lg:right-6 lg:bottom-6 ${lift} ${stepAside ? "pointer-events-none translate-y-4 opacity-0" : ""}`}
-        inert={stepAside}
+        className={`fixed right-4 z-(--z-dock) flex flex-col items-end gap-3 transition-[opacity,translate] duration-300 lg:right-6 lg:bottom-6 ${lift} ${stepAside ? "pointer-events-none translate-y-4 opacity-0" : waitForHero ? "max-lg:pointer-events-none max-lg:translate-y-4 max-lg:opacity-0" : ""}`}
+        inert={stepAside || (waitForHero && !isDesktop)}
       >
         <AnimatePresence>{nudge}</AnimatePresence>
 
