@@ -57,7 +57,6 @@ export function RecipeSheet({
   if (!recipe) return null;
 
   const missing = recipe.ingredients.filter((i) => !i.have);
-  const missingCost = missing.reduce((sum, i) => sum + i.price, 0);
   const steps = recipe.instructions.split("\n").filter(Boolean);
 
   const getMissing = () =>
@@ -122,7 +121,7 @@ export function RecipeSheet({
               onClick={getMissing}
               className="tap-target w-full rounded-full bg-carbon py-3 text-sm font-semibold text-white disabled:opacity-60"
             >
-              {isPending ? "Adding…" : `Add the ${missing.length} you don't have · ${formatNaira(missingCost)}`}
+              {isPending ? "Adding…" : `Add the ${missing.length} you don't have`}
             </button>
           ) : (
             <p className="flex items-center justify-center gap-2 rounded-full bg-mint-pop/25 py-3 text-sm font-semibold text-carbon">

@@ -282,18 +282,15 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
           </div>
 
           <p className="hm-rise hm-lede mt-6 max-w-[30rem]" style={{ "--d": "0.45s" } as CSSProperties}>
-            Pick what you like and your day. It keeps coming, with recipes so you actually eat it.
+            Pick what you like. Choose your day. We bring it to your door.
           </p>
 
-          {/* On phones a matched pair, one width, stacked; side by side from
-              tablets up. data-hero-cta: while these are on screen the header and
-              Kachi's launcher hold back (use-hero-passed.ts). */}
-          <div data-hero-cta className="hm-rise mt-8 grid w-full max-w-[19rem] gap-3 sm:flex sm:w-auto sm:max-w-none sm:justify-center" style={{ "--d": "0.55s" } as CSSProperties}>
+          {/* One button, as wide as a phone allows: the only thing to do here.
+              data-hero-cta: while it is on screen the header and Kachi's
+              launcher hold back (use-hero-passed.ts). */}
+          <div data-hero-cta className="hm-rise mt-8 grid w-full max-w-[19rem] sm:flex sm:w-auto sm:max-w-none sm:justify-center" style={{ "--d": "0.55s" } as CSSProperties}>
             <MagneticLink href={signedIn ? "/basket" : "/start"} arrow>
-              {signedIn ? "Open your basket" : "Try your first basket"}
-            </MagneticLink>
-            <MagneticLink href="#menu" variant="white">
-              See this week&apos;s recipes
+              {signedIn ? "Open your basket" : "Sign up free"}
             </MagneticLink>
           </div>
         </div>

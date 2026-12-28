@@ -273,7 +273,7 @@ export default async function HomePage() {
           deliveryId={delivery.id}
           gated={status === "trial-used"}
           day={cycle.day}
-          canConfirm={Boolean(cycle.date) && area.state === "ok"}
+          canConfirm={area.state === "none" || (area.state === "ok" && Boolean(cycle.date))}
           dateIso={cycle.date?.toISOString() ?? null}
           cutoffIso={cycle.cutoff?.toISOString() ?? null}
           credit={credit}

@@ -150,11 +150,12 @@ export function DeliveryCard(props: {
         : props.hasLiveOrder
         ? { label: "Confirmed", href: "/orders", icon: "checkPlain", done: true }
         : { label: "See membership", href: "/subscribe?reason=free-basket-used", icon: "spark" }
-      : area.state !== "ok"
-        ? { label: "Add your address", href: "/account/addresses?next=/basket", icon: "pin" }
-        : items.length === 0
-          ? { label: "Add produce", href: "/shop", icon: "plus" }
-          : { label: "Confirm basket", href: `/checkout?b=${deliveryId}`, icon: "checkPlain" };
+      : items.length === 0
+        ? { label: "Add produce", href: "/shop", icon: "plus" }
+        : area.state === "unserved"
+          ? { label: "Change your address", href: "/account/addresses?next=/basket", icon: "pin" }
+          : // No address yet is fine: checkout asks for it.
+            { label: "Confirm basket", href: `/checkout?b=${deliveryId}`, icon: "checkPlain" };
 
   // The card builds in order: the card, its words, the pill growing out of
   // its icon, the faces popping in. Nothing moves with reduced motion.

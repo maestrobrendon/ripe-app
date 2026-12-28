@@ -287,6 +287,7 @@ export function AccountView(props: Props) {
 
         <Group title="Help">
           <Row icon={props.help.verb.includes("WhatsApp") ? "whatsapp" : "send"} tint="lavender" title={props.help.verb} sub="About an order, your account or anything else" href={props.help.href} external />
+          <Row icon="spark" tint="lavender" title="How Basket works" sub="A 20 second look" href="/welcome" />
           <Row icon="help" tint="lavender" title="Questions and answers" href="/faq" />
           <Row icon="map" tint="lavender" title="Where we deliver" href="/delivery-areas" />
           <Row icon="leaf" tint="lavender" title="About Basket" href="/about" />

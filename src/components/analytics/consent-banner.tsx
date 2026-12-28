@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { spring } from "@/lib/motion/tokens";
@@ -30,8 +29,6 @@ export function ConsentBanner({
 }) {
   const [settings, setSettings] = useState(startInSettings);
   const [analytics, setAnalytics] = useState(current === "granted");
-  // Paying has two choices at the bottom, so the banner sits above both.
-  const tallBar = usePathname() === "/start/confirm";
 
   const waitForHero = !useHeroPassed() && !settings;
 
@@ -53,7 +50,7 @@ export function ConsentBanner({
       className={`fixed inset-x-3 z-(--z-overlay) mx-auto max-w-[26rem] rounded-[22px] bg-carbon p-3.5 text-paper-white transition-[translate,visibility] duration-300 sm:p-4 shadow-[0_24px_48px_-20px_rgb(0_0_0/0.6)] sm:inset-x-auto sm:left-6 ${
         waitForHero ? "max-sm:invisible max-sm:translate-y-60" : ""
       } ${
-        dockAware ? "bottom-[calc(var(--dock-height)+var(--dock-inset)+0.75rem)] lg:bottom-6 lg:left-[calc(15rem+1.5rem)]" : `${tallBar ? "bottom-[9rem]" : "bottom-[5.5rem]"} sm:bottom-6`
+        dockAware ? "bottom-[calc(var(--dock-height)+var(--dock-inset)+0.75rem)] lg:bottom-6 lg:left-[calc(15rem+1.5rem)]" : "bottom-[5.5rem] sm:bottom-6"
       }`}
     >
       <AnimatePresence mode="wait" initial={false}>

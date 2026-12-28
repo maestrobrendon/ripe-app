@@ -52,7 +52,6 @@ export function ProduceListTab({
 
   const remove = (productId: string) => setLines((l) => l && l.filter((line) => line.productId !== productId));
 
-  const total = lines?.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) ?? 0;
 
   const where = cart.deliveryLabel ?? "your order";
   const addAll = () =>
@@ -168,7 +167,7 @@ export function ProduceListTab({
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <p className="text-sm">
-          <span className="text-muted">Total</span> <span className="font-semibold">{formatNaira(total)}</span>
+          <span className="font-semibold">{lines.length} {lines.length === 1 ? "item" : "items"}</span>
         </p>
 
         {!signedIn ? (

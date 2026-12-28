@@ -93,7 +93,11 @@ export type AnalyticsEvent =
   | "feedback_submitted"
   | "gift_started"
   | "gift_opened"
-  | "gift_claimed";
+  | "gift_claimed"
+  | "guide_finished"
+  | "guide_skipped"
+  | "quick_question_answered"
+  | "quick_questions_closed";
 
 /** Record a named event. A no-op until PostHog has loaded, and on the server. */
 export function track(event: AnalyticsEvent, properties?: Record<string, unknown>) {

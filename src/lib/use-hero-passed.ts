@@ -10,7 +10,7 @@ const heroButtons = () => document.querySelector("[data-hero-cta]");
 /**
  * Whether the visitor has scrolled past the homepage hero's own buttons
  * (marked data-hero-cta). Until they have, on phones, the header doesn't
- * repeat "Try a basket" and Kachi's launcher doesn't crowd them: one
+ * repeat "Sign up" and Kachi's launcher doesn't crowd them: one
  * invitation per screen. True on any page without a hero.
  */
 export function useHeroPassed(): boolean {

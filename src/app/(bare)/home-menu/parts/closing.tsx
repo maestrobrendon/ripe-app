@@ -9,117 +9,53 @@ import { formatNaira } from "@/lib/format";
 import { useSupportVerb, useWhatsappHref } from "@/components/support-links";
 import { MagneticLink, Reveal } from "../../home-next/parts/runtime";
 import { AvocadoHalf, Bowl, Carrot, Chilli, LimeSlice, Mushroom, Sparkle, Tomato, INK } from "./art";
-import { Eyebrow } from "./shared";
 
 /* -------------------------------------------------------------------------- */
 /* FAQ                                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** Phones start with the questions most people ask; the rest are a tap away. */
-const PHONE_FAQS = 5;
-
-export function Faq({
-  zones,
-  comingSoon,
-  memberFee,
-}: {
-  zones: { name: string; days: string[] }[];
-  comingSoon: string[];
-  memberFee: number | null;
-}) {
+export function Faq({ areas, dayWords, comingSoon, memberFee }: { areas: string[]; dayWords: string; comingSoon: string[]; memberFee: number | null }) {
   const whatsapp = useWhatsappHref();
   const verb = useSupportVerb();
   // All closed to start: a list of questions reads at a glance, on a phone above all.
   const [open, setOpen] = useState<number | null>(null);
-  const [all, setAll] = useState(false);
-  const names = zones.map((z) => z.name);
-  const days = [...new Set(zones.flatMap((z) => z.days))];
-  const dayList = days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days[0] ?? "";
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "selected Lagos areas";
+  const list = areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas[areas.length - 1]}` : areas[0] ?? "Selected Lagos areas";
 
   const items: { q: string; a: ReactNode }[] = [
-    {
-      q: "How does a basket work?",
-      a: (
-        <>
-          Your basket is the fruit and vegetables you want each week, and it stays as you left it. A few days before each delivery we remind you on WhatsApp, email and the app to
-          confirm it, and you pay when you confirm: by card, bank transfer or USSD. Nothing is ever charged automatically, and a week you don&apos;t confirm simply doesn&apos;t come.
-        </>
-      ),
-    },
-    {
-      q: "Can I try it first?",
-      a: (
-        <>
-          Yes. Your first basket is a trial: one delivery at market prices, no membership needed. To have it every week, or to run more than one basket, like one for you and one
-          for your mum, become a member.
-        </>
-      ),
-    },
-    {
-      q: "Why are member prices so low?",
-      a: (
-        <>
-          Membership is how we make our money, so members pay close to what we pay at the market. Everyone else pays the market rate. We buy straight from the farms and growers we
-          work with, so there are fewer hands between the farm and your kitchen.
-        </>
-      ),
-    },
-    {
-      q: "Do I have to cook?",
-      a: (
-        <>
-          No. Plenty of people just want good fruit, and that&apos;s welcome. The recipes are there to make fruit and veg exciting to eat: salads, bowls, snacks and sides. Cook
-          all of them, some of them, or none.
-        </>
-      ),
-    },
-    {
-      q: "Can I skip a week or pause?",
-      a: <>Yes. Skip any week until the evening before, pause a basket while you&apos;re away, and change its day or what&apos;s in it whenever you like.</>,
-    },
-    {
-      q: "What about the ingredients you don't sell?",
-      a: (
-        <>
-          Every recipe marks them clearly as &ldquo;grab it elsewhere&rdquo;. It is usually the protein, a grain or a cheese, around one in five ingredients, so the shopping list stays short.
-          Basics like oil and salt are assumed.
-        </>
-      ),
-    },
-    {
-      q: "Is Kachi a nutritionist?",
-      a: <>No. Kachi plans food: recipes, portions for your household, and the basket to match. She doesn&apos;t give medical advice. If you have a condition or a prescribed diet, follow your doctor first.</>,
-    },
     {
       q: "Where do you deliver?",
       a: (
         <>
-          {list}, for now{dayList ? <>, on {dayList}</> : null}, between 9am and 5pm.
-          {comingSoon.length > 0 && <> Coming next: {comingSoon.join(", ")}.</>} See the{" "}
+          {list}
+          {dayWords ? <>, {dayWords}</> : null}, between 9am and 5pm.
+          {comingSoon.length > 0 && <> Coming next: {comingSoon.join(", ")}.</>}{" "}
           <Link href="/delivery-areas" className="underline underline-offset-2">
-            delivery areas
-          </Link>{" "}
-          page for the full list.
+            Check your area
+          </Link>
+          .
         </>
       ),
     },
     {
-      q: "Is there a minimum order?",
+      q: "What does it cost?",
       a: (
         <>
-          No. Delivery depends on your area: each one has its own fee, shown before you pay, and it&apos;s free on Member Plus.
-          {memberFee != null && <> Membership starts at {formatNaira(memberFee)} a month, brings member prices on every basket, and you can cancel anytime from your account.</>}
+          Signing up is free. You pay for what you pick, plus delivery to your area, and you see it all before you pay. No minimum.
+          {memberFee != null && <> If you want it every week, membership is from {formatNaira(memberFee)} a month and brings your prices down.</>}
         </>
       ),
+    },
+    {
+      q: "Will you charge me automatically?",
+      a: <>No. We remind you a few days before, and you pay only if you want it that week. Skip or pause whenever you like.</>,
+    },
+    {
+      q: "Do I have to cook?",
+      a: <>No. Plenty of people just want good fruit. The recipes are there when you want them.</>,
     },
     {
       q: "What if something isn't fresh?",
-      a: (
-        <>
-          Tell us within 7 days from your order page, with a photo of what arrived. Depending on what we find, that means a replacement, a credit, or a refund for that item.
-        </>
-      ),
+      a: <>Send us a photo from your order page within 7 days. We&apos;ll replace it, or give you a credit or refund for it.</>,
     },
   ];
 
@@ -128,8 +64,7 @@ export function Faq({
       <div className="hm-wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <Reveal>
           <div className="lg:sticky lg:top-28">
-            <Eyebrow className="text-electric-blue">Questions</Eyebrow>
-            <h2 className="hm-h2">Before your first basket.</h2>
+            <h2 className="hm-h2">Questions</h2>
             <p className="hm-lede mt-4">
               Anything else?{" "}
               <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-carbon underline decoration-carbon/25 underline-offset-4 hover:decoration-carbon">
@@ -143,7 +78,7 @@ export function Faq({
           {items.map((f, i) => {
             const on = open === i;
             return (
-              <div key={f.q} className={`rounded-[22px] bg-[#f3f5f0] transition-colors ${!all && i >= PHONE_FAQS ? "max-md:hidden" : ""}`}>
+              <div key={f.q} className="rounded-[22px] bg-[#f3f5f0]">
                 <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : i)} className="flex w-full items-center justify-between gap-5 px-5 py-5 text-left text-[16px] font-semibold tracking-[-0.015em] sm:px-6">
                   {f.q}
                   <motion.span animate={{ rotate: on ? 45 : 0 }} transition={spring.snappy} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-white text-lg leading-none" aria-hidden>
@@ -160,11 +95,6 @@ export function Faq({
               </div>
             );
           })}
-          {!all && (
-            <button type="button" onClick={() => setAll(true)} className="mt-2 h-12 w-full rounded-full text-[15px] font-semibold underline decoration-carbon/25 underline-offset-4 md:hidden">
-              {items.length - PHONE_FAQS} more questions
-            </button>
-          )}
         </div>
       </div>
     </section>
@@ -209,11 +139,11 @@ export function Closing({ signedIn }: { signedIn: boolean }) {
       <div className="hm-wrap">
         <div className="grid items-center gap-10 overflow-hidden rounded-[36px] bg-[#f3f5f0] p-8 sm:p-12 md:grid-cols-[1fr_1fr] lg:p-16">
           <div>
-            <h2 className="hm-h2">Start with a trial basket.</h2>
-            <p className="hm-lede mt-4 max-w-[26rem]">Pick your fruit and veg, pick your day, and pay in a minute when you confirm. No membership needed for your first one.</p>
-            <div className="mt-8">
+            <h2 className="hm-h2">Ready to eat better?</h2>
+            <p className="hm-lede mt-4 max-w-[26rem]">Signing up is free and takes less than a minute.</p>
+            <div className="mt-8 max-sm:grid">
               <MagneticLink href={signedIn ? "/basket" : "/start"} arrow>
-                {signedIn ? "Open your basket" : "Try a basket"}
+                {signedIn ? "Open your basket" : "Sign up free"}
               </MagneticLink>
             </div>
           </div>

@@ -226,6 +226,8 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ productId: product.id, quantity }),
+            // Add, then straight to another page: the save still finishes.
+            keepalive: true,
             // On a bad connection, give up and say so rather than hold up every later tap.
             signal: AbortSignal.timeout?.(20_000),
           });

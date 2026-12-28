@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useCart } from "@/components/cart-provider";
 import { Icon } from "@/components/ui/icon";
-import { formatNaira } from "@/lib/format";
 import { SaveRecipeButton } from "@/app/(site)/recipes/save-recipe-button";
 import { haptic } from "@/lib/haptics";
 import { addRecipeMissing } from "./actions";
@@ -114,10 +113,9 @@ export function RecipeRow({ deliveryId, recipe: r, saved }: { deliveryId: string
               type="button"
               onClick={add}
               disabled={pending}
-              className="flex h-9 w-full items-center justify-between gap-2 rounded-full bg-carbon pr-3.5 pl-4 text-[13px] font-semibold whitespace-nowrap text-paper-white transition-transform active:scale-[0.98] disabled:opacity-60"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-full bg-carbon px-4 text-[13px] font-semibold whitespace-nowrap text-paper-white transition-transform active:scale-[0.98] disabled:opacity-60"
             >
               <span>{pending ? "Adding…" : `Add ${r.need} missing`}</span>
-              <span className="text-paper-white/70">{formatNaira(r.needCost)}</span>
             </button>
           ) : (
             <span className="inline-flex h-9 items-center gap-1.5 text-[13px] font-semibold">

@@ -64,13 +64,15 @@ export function CheckoutFlow(props: {
     landmark: "",
     instructions: "",
     altPhone: "",
-    zoneId: props.draftDefaults?.zoneId ?? props.zones[0]?.id ?? "",
+    // Never guessed: the wrong area means the wrong day and the wrong fee.
+    zoneId: props.draftDefaults?.zoneId ?? (props.zones.length === 1 ? props.zones[0].id : ""),
   });
   const [contact, setContact] = useState(props.contact);
   const [editContact, setEditContact] = useState(!props.contact.name || !props.contact.phone);
   const [payment, setPayment] = useState<PaymentChoice>(props.initialPayment ?? "ONLINE");
   const [useCredit, setUseCredit] = useState(props.credit > 0);
   const [showItems, setShowItems] = useState(props.lines.length <= 4);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -86,6 +88,10 @@ export function CheckoutFlow(props: {
   const submit = () => {
     haptic("light");
     setError(null);
+    if (!when) {
+      setError(adding && !draft.zoneId ? "Choose your area first, so we can give you a day and the delivery fee." : "Choose where we're delivering.");
+      return;
+    }
     track("checkout_submitted", { flow: "checkout", payment, newAddress: adding, useCredit });
     start(async () => {
       const r = await placeOrder({
@@ -113,28 +119,6 @@ export function CheckoutFlow(props: {
 
   return (
     <div className="mt-6 grid gap-4">
-      {/* When */}
-      <Section title="When">
-        {when ? (
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-pop/30">
-              <Icon name="calendar" size={18} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{longDate(when.dateIso)}</p>
-              <p className="text-sm text-muted">
-                {DELIVERY_WINDOW} · change until {cutoffLabel(when.cutoffIso)}
-              </p>
-            </div>
-            <Link href="/basket" className="shrink-0 text-sm font-semibold underline underline-offset-2">
-              Change day
-            </Link>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">Pick where we&apos;re delivering and we&apos;ll show the date.</p>
-        )}
-      </Section>
-
       {/* Where */}
       <Section title="Where">
         {props.addresses.length > 0 && (
@@ -171,25 +155,15 @@ export function CheckoutFlow(props: {
 
         {adding ? (
           <div className={props.addresses.length ? "mt-4 border-t border-hairline pt-4" : ""}>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Call this address">
-              {LABELS.map((l) => (
-                <button key={l} type="button" onClick={() => setDraft({ ...draft, label: l })} aria-pressed={draft.label === l} className={`rounded-full border px-3 py-1 text-sm ${draft.label === l ? "border-carbon bg-carbon text-paper-white" : "border-hairline"}`}>
-                  {l}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 grid gap-3">
-              <Field label="House number and street">
-                <input className={field} autoComplete="address-line1" value={draft.line1} onChange={(e) => setDraft({ ...draft, line1: e.target.value })} placeholder="12 Admiralty Way" />
-              </Field>
-              <Field label="Estate or building" optional>
-                <input className={field} autoComplete="address-line2" value={draft.estate} onChange={(e) => setDraft({ ...draft, estate: e.target.value })} placeholder="Lekki Gardens, Block C, Flat 4" />
-              </Field>
-              <Field label="Nearest bus stop or landmark" optional>
-                <input className={field} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Opposite the Total filling station" />
-              </Field>
+            <div className="grid gap-3">
               <Field label="Area">
-                <select className={field} value={draft.zoneId} onChange={(e) => setDraft({ ...draft, zoneId: e.target.value })}>
+                <select className={field} value={draft.zoneId} onChange={(e) => {
+                    setDraft({ ...draft, zoneId: e.target.value });
+                    setError(null);
+                  }}>
+                  <option value="" disabled>
+                    Choose your area
+                  </option>
                   {props.zones.map((z) => (
                     <option key={z.id} value={z.id}>
                       {z.name} ({z.area})
@@ -197,12 +171,38 @@ export function CheckoutFlow(props: {
                   ))}
                 </select>
               </Field>
-              <Field label="Gate or delivery notes" optional>
-                <textarea className={`${field} h-auto py-3`} rows={2} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder="Tell the gate man it's for flat 4. Call on arrival." />
+              <Field label="House number and street">
+                <input className={field} autoComplete="address-line1" value={draft.line1} onChange={(e) => setDraft({ ...draft, line1: e.target.value })} placeholder="12 Admiralty Way" />
               </Field>
-              <Field label="Another number we can call" optional>
-                <input className={field} type="tel" inputMode="tel" autoComplete="tel" value={draft.altPhone} onChange={(e) => setDraft({ ...draft, altPhone: e.target.value })} placeholder="0803 123 4567" />
+              <Field label="Nearest bus stop or landmark" optional>
+                <input className={field} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} placeholder="Opposite the Total filling station" />
               </Field>
+              {more ? (
+                <>
+                  <Field label="Estate or building" optional>
+                    <input className={field} autoComplete="address-line2" value={draft.estate} onChange={(e) => setDraft({ ...draft, estate: e.target.value })} placeholder="Lekki Gardens, Block C, Flat 4" />
+                  </Field>
+                  <Field label="Gate or delivery notes" optional>
+                    <textarea className={`${field} h-auto py-3`} rows={2} value={draft.instructions} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} placeholder="Tell the gate man it's for flat 4. Call on arrival." />
+                  </Field>
+                  <Field label="Another number we can call" optional>
+                    <input className={field} type="tel" inputMode="tel" autoComplete="tel" value={draft.altPhone} onChange={(e) => setDraft({ ...draft, altPhone: e.target.value })} placeholder="0803 123 4567" />
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Call this address">
+                    <span className="text-sm font-medium">Save it as</span>
+                    {LABELS.map((l) => (
+                      <button key={l} type="button" onClick={() => setDraft({ ...draft, label: l })} aria-pressed={draft.label === l} className={`rounded-full border px-3 py-1.5 text-sm ${draft.label === l ? "border-carbon bg-carbon text-paper-white" : "border-hairline"}`}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <button type="button" onClick={() => setMore(true)} className="tap-target inline-flex items-center gap-1.5 justify-self-start text-sm font-semibold">
+                  <Icon name="plus" size={14} weight="bold" />
+                  Add estate, gate notes or another number
+                </button>
+              )}
             </div>
             {usable.length > 0 && (
               <button type="button" onClick={() => setAdding(false)} className="mt-3 text-sm font-semibold underline underline-offset-2">
@@ -215,6 +215,28 @@ export function CheckoutFlow(props: {
             <Icon name="plus" size={14} weight="bold" />
             Add a new address
           </button>
+        )}
+      </Section>
+
+      {/* When */}
+      <Section title="When">
+        {when ? (
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint-pop/30">
+              <Icon name="calendar" size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{longDate(when.dateIso)}</p>
+              <p className="text-sm text-muted">
+                {DELIVERY_WINDOW} · change until {cutoffLabel(when.cutoffIso)}
+              </p>
+            </div>
+            <Link href="/basket" className="shrink-0 text-sm font-semibold underline underline-offset-2">
+              Change day
+            </Link>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">Choose your area above and we&apos;ll show your day.</p>
         )}
       </Section>
 
@@ -293,7 +315,7 @@ export function CheckoutFlow(props: {
 
         <dl className="mt-4 grid gap-1.5 border-t border-hairline pt-4 text-sm">
           <Row label="Items" value={formatNaira(props.subtotal)} />
-          <Row label="Delivery" value={areaFee === undefined ? "—" : quote.fee ? formatNaira(quote.fee) : "Free"} />
+          <Row label="Delivery" value={areaFee === undefined ? "Depends on your area" : quote.fee ? formatNaira(quote.fee) : "Free"} />
           {props.credit > 0 && (
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-muted">
@@ -304,7 +326,7 @@ export function CheckoutFlow(props: {
             </div>
           )}
           <div className="mt-1 flex items-baseline justify-between border-t border-hairline pt-3">
-            <dt className="font-semibold">Total</dt>
+            <dt className="font-semibold">{areaFee === undefined ? "Total before delivery" : "Total"}</dt>
             <dd className="text-xl font-semibold">{formatNaira(total)}</dd>
           </div>
           {props.memberSaving > 0 && (
@@ -321,8 +343,9 @@ export function CheckoutFlow(props: {
         </p>
       )}
 
-      <Button size="lg" className="w-full" loading={pending} disabled={!when} onClick={submit}>
-        {props.oneOff ? "Confirm order" : "Confirm basket"} · {formatNaira(total)}
+      <Button size="lg" className="w-full" loading={pending} onClick={submit}>
+        {props.oneOff ? "Confirm order" : "Confirm basket"}
+        {areaFee !== undefined && ` · ${formatNaira(total)}`}
       </Button>
       <p className="-mt-1 text-center text-xs text-muted">
         {payment === "ONLINE" ? "You'll pay on the next screen; it's confirmed once paid." : "Transfer once you see your order number; it's confirmed once it arrives."} You can change or cancel it until {when ? cutoffLabel(when.cutoffIso) : "the day before"}.

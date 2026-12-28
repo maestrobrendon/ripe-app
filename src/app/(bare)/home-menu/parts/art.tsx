@@ -216,3 +216,24 @@ export { KachiMark } from "@/components/kachi-mark";
 
 export const PRODUCE_ART = { Tomato, AvocadoHalf, LimeSlice, Chilli, Sprig, Mango, Carrot, GardenEgg, Melon, Mushroom } as const;
 export type ProduceArtName = keyof typeof PRODUCE_ART;
+
+/** The front of a cane basket; whatever stands behind it looks dropped in. */
+export function WovenBasket({ className = "" }: { className?: string }) {
+  const cane = "#f0c98a";
+  const shade = "#d9a55c";
+  return (
+    <svg viewBox="0 0 220 94" aria-hidden focusable="false" className={`block drop-shadow-[0_12px_10px_rgb(30_70_110/0.2)] ${className}`}>
+      <path d="M14 14h192l-18 70c-1 5-5 8-10 8H42c-5 0-9-3-10-8z" fill={cane} />
+      {[26, 44, 62, 80].map((y, r) =>
+        Array.from({ length: 8 }, (_, i) => (
+          <rect key={`${y}-${i}`} x={26 + i * 22 + (r % 2 ? 11 : 0) - r * 0.5} y={y} width="11" height="9" rx="3" fill={i % 4 === 1 ? "#8f1f3f" : shade} opacity={i * 22 + (r % 2 ? 11 : 0) > 160 - r * 8 ? 0 : 1} />
+        )),
+      )}
+      <rect x="4" y="2" width="212" height="17" rx="8.5" fill={cane} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <rect key={i} x={14 + i * 22.5} y="2" width="8" height="17" rx="3" fill={i % 3 === 1 ? "#8f1f3f" : shade} />
+      ))}
+      <path d="M206 14l-18 70c-1 5-5 8-10 8h-24c18-14 30-42 34-78z" fill={INK.carbon} opacity=".08" />
+    </svg>
+  );
+}

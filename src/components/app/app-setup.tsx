@@ -44,7 +44,8 @@ const QUIET = [/^\/checkout/, /^\/login/, /^\/signup/, /^\/start/];
 
 type Sheet = null | "install" | "push";
 
-export function AppSetup() {
+/** `ask` is off on someone's first day: the button under Me still works, but Kachi doesn't bring it up. */
+export function AppSetup({ ask }: { ask: boolean }) {
   const pathname = usePathname();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [manual, setManual] = useState(false);
@@ -67,14 +68,14 @@ export function AppSetup() {
 
   // Kachi asks, at most every few days.
   useEffect(() => {
-    if (QUIET.some((r) => r.test(pathname))) return;
+    if (!ask || QUIET.some((r) => r.test(pathname))) return;
     const t = window.setTimeout(() => {
       if (document.querySelector("[role=dialog]")) return;
       const m = recall();
       const now = Date.now();
       if (isInstalled()) {
-        const ask = pushSupported() && Notification.permission === "default" && (m.pushAsked ?? 0) < MAX_ASKS && now >= (m.pushNextAt ?? 0);
-        if (ask) setSheet("push");
+        const askPush = pushSupported() && Notification.permission === "default" && (m.pushAsked ?? 0) < MAX_ASKS && now >= (m.pushNextAt ?? 0);
+        if (askPush) setSheet("push");
         return;
       }
       if (m.installed) return;
@@ -84,7 +85,7 @@ export function AppSetup() {
       if (installable && (m.installAsked ?? 0) < MAX_ASKS && now >= (m.installNextAt ?? 0)) setSheet("install");
     }, DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [pathname]);
+  }, [pathname, ask]);
 
   const close = (snooze: boolean) => {
     if (snooze && !manual) {

@@ -8,7 +8,7 @@ import { memberPricing } from "@/lib/basket-rules";
 import { prisma } from "@/lib/prisma";
 import { readActiveDelivery } from "@/lib/order-container";
 import { ProductImage } from "@/components/product-image";
-import { Clock, People, ShareMeter } from "@/app/(bare)/home-menu/parts/shared";
+import { Clock, People } from "@/app/(bare)/home-menu/parts/shared";
 import { getRecipeView, getRelatedCards, MENU_GOAL_LABEL } from "../recipe-data";
 import { RecipeCard } from "../recipe-card";
 import { Ingredients } from "./ingredients";
@@ -30,12 +30,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: { title: recipe.title, description, images: recipe.image ? [{ url: recipe.image }] : undefined },
   };
 }
-
-const HOW = [
-  { title: "Pick your recipes", body: "Tell us your goal and choose what you want to cook this week." },
-  { title: "We bring the produce", body: "Everything fresh for those recipes arrives on your day, sized for your household." },
-  { title: "Cook it step by step", body: "Every recipe has amounts, tools and steps you can tick off as you go." },
-];
 
 export default async function RecipePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -137,16 +131,7 @@ export default async function RecipePage({ params }: { params: Promise<{ slug: s
           )}
 
           <div>
-            {recipe.tags.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {recipe.tags.map((t) => (
-                  <li key={t} className="inline-flex h-8 items-center rounded-full bg-[var(--hm-tint)] px-3 text-[13px] font-semibold text-[var(--hm-basket-ink)]">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h1 className="hm-h2 mt-4">{recipe.title}</h1>
+            <h1 className="hm-h2">{recipe.title}</h1>
             {recipe.recipeId && (
               <div className="mt-3">
                 <SaveRecipeButton recipeId={recipe.recipeId} initialSaved={saved} signedIn={Boolean(user)} inline />
@@ -154,37 +139,14 @@ export default async function RecipePage({ params }: { params: Promise<{ slug: s
             )}
             <p className="hm-lede mt-4">{recipe.hook}</p>
 
-            <dl className="mt-6 grid grid-cols-3 divide-x divide-[var(--hm-line)] rounded-[22px] bg-[var(--hm-tint)] py-4 text-center">
-              <div className="px-2">
-                <dt className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--hm-ink-2)]">
-                  <Clock className="h-4 w-4" /> Time
-                </dt>
-                <dd className="mt-1 text-[16px] font-semibold">{recipe.minutes ? `${recipe.minutes} min` : "Quick"}</dd>
-              </div>
-              <div className="px-2">
-                <dt className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-[var(--hm-ink-2)]">
-                  <People className="h-4 w-4" /> Serves
-                </dt>
-                <dd className="mt-1 text-[16px] font-semibold">{recipe.serves ?? "2+"}</dd>
-              </div>
-              <div className="px-2">
-                <dt className="text-[12px] font-medium text-[var(--hm-ink-2)]">Steps</dt>
-                <dd className="mt-1 text-[16px] font-semibold">{recipe.steps.length}</dd>
-              </div>
-            </dl>
-
-            <div className="mt-6">
-              <ShareMeter have={recipe.basket.length} total={total} />
-              <p className="mt-2 text-[14px] text-[var(--hm-ink-2)]">
-                <b className="font-semibold text-carbon">
-                  {recipe.basket.length} of {total}
-                </b>{" "}
-                ingredients come in your basket.{" "}
-                <a href="#ingredients" className="font-semibold text-carbon underline decoration-carbon/25 underline-offset-4 hover:decoration-carbon">
-                  See them
-                </a>
-              </p>
-            </div>
+            <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[16px] font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-5 w-5" /> {recipe.minutes ? `${recipe.minutes} min` : "Quick"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <People className="h-5 w-5" /> Serves {recipe.serves ?? "2+"}
+              </span>
+            </p>
           </div>
         </header>
 
@@ -220,48 +182,19 @@ export default async function RecipePage({ params }: { params: Promise<{ slug: s
               fromBasket={recipe.basket.length}
               total={total}
               toGet={toGet.length}
-              cost={toGet.reduce((sum, i) => sum + i.product.price, 0)}
             />
           </div>
         </div>
       </div>
 
-      {!user && (
-        <section className="mt-20 bg-[var(--hm-tint)] py-16 sm:py-20" aria-labelledby="how-title">
-          <div className="hm-wrap">
-            <h2 id="how-title" className="hm-h2 max-w-[22ch]">
-              Cook this next week, without the market run.
-            </h2>
-            <ol className="mt-10 grid gap-4 sm:grid-cols-3">
-              {HOW.map((s, i) => (
-                <li key={s.title} className="rounded-[24px] bg-paper-white p-6">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-mint-pop text-[15px] font-bold">{i + 1}</span>
-                  <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.02em]">{s.title}</h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--hm-ink-2)]">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-            <Link
-              href={startHref}
-              className="mt-10 inline-flex h-13 items-center gap-2 rounded-full bg-carbon px-7 text-[15px] font-semibold text-paper-white transition hover:bg-carbon/85"
-            >
-              Start with this recipe
-              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 10h12M11 5l5 5-5 5" />
-              </svg>
-            </Link>
-          </div>
-        </section>
-      )}
-
       {related.length > 0 && (
-        <section className={`hm-wrap ${user ? "mt-20" : "mt-16"} pb-16 sm:pb-24`} aria-labelledby="more-title">
+        <section className={"hm-wrap mt-16 pb-16 sm:pb-24"} aria-labelledby="more-title">
           <div className="flex items-end justify-between gap-4">
             <h2 id="more-title" className="hm-h3 text-[1.6rem]!">
               More like this
             </h2>
             <Link href="/recipes" className="shrink-0 text-[14px] font-semibold underline decoration-carbon/25 underline-offset-4 hover:decoration-carbon">
-              Every recipe
+              See all
             </Link>
           </div>
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

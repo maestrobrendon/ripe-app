@@ -120,12 +120,6 @@ export function CartDrawer() {
                 <span>{delivery.isFree ? "Free" : `${cart.areaKnown ? "" : "From "}${formatNaira(delivery.fee)}`}</span>
               </div>
 
-              {!delivery.isFree && (
-                <p className="mb-3 text-xs text-muted">
-                  Add {formatNaira(delivery.toFreeDelivery)} more for free delivery.
-                </p>
-              )}
-
               <div className="flex gap-2">
                 <Link
                   href="/cart"

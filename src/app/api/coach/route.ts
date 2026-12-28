@@ -102,7 +102,7 @@ export async function GET() {
         : "A completed order each week builds a streak. Streaks unlock delivery credit, vouchers and early access to seasonal produce. Skipping a week does not break it.",
       link: user
         ? { label: "See your account", href: "/account" }
-        : { label: "Get started", href: "/start" },
+        : { label: "Sign up free", href: "/start" },
     },
     {
       id: "how-it-works",
@@ -110,7 +110,7 @@ export async function GET() {
       answer: `Build a basket, pick the day it ships (${SHOPPING_WINDOW_DAYS.map((d) => d.label).join(
         ", ",
       )}), and it stays saved and editable until you check out. Nothing is charged automatically.`,
-      link: { label: user ? "Open my basket" : "Get started", href: user ? "/basket" : "/start" },
+      link: { label: user ? "Open my basket" : "Sign up free", href: user ? "/basket" : "/start" },
     },
     {
       id: "human",

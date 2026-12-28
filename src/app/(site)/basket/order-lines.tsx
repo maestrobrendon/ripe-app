@@ -70,7 +70,6 @@ export function OrderLines({
           <Icon name="plus" size={14} weight="bold" />
           Add more from the shop
         </Link>
-        {t.toFreeDelivery > 0 && <span className="text-xs text-muted">{formatNaira(t.toFreeDelivery)} more for free delivery</span>}
       </div>
 
       {/* The desktop summary says this; on a phone it lives here, once. */}

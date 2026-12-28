@@ -170,7 +170,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
             </ul>
             {!user ? (
               <Link href="/start" className={`${solid} mt-7 bg-[var(--hm-tint)] hover:bg-[var(--hm-tint-2)]`}>
-                Get started
+                Sign up free
               </Link>
             ) : !currentSlug ? (
               <p className={`${solid} mt-7 bg-[var(--hm-tint)] text-[var(--hm-ink-2)]`}>Where you are now</p>

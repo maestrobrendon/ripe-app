@@ -55,6 +55,7 @@ export function OrderSummary({
   /** The free trial has been used: confirming needs a membership. */
   gated: boolean;
   day: DeliveryDay;
+  /** Off only where we can't deliver. Without an address yet, checkout asks for it. */
   canConfirm: boolean;
   dateIso: string | null;
   cutoffIso: string | null;
@@ -63,7 +64,7 @@ export function OrderSummary({
 }) {
   const t = useOrderTotals(credit);
   const href = `/checkout?b=${deliveryId}`;
-  const ready = canConfirm && t.count > 0 && Boolean(dateIso);
+  const ready = canConfirm && t.count > 0;
   const label = `Confirm ${dayName(day)}'s basket`;
 
   // The hero card at the top carries the same action, so on phones the bar
@@ -85,7 +86,6 @@ export function OrderSummary({
           <dl className="mt-3 grid gap-2 text-sm">
             <Row label={`Items (${t.count})`} value={formatNaira(t.subtotal)} />
             <Row label="Delivery" value={t.count === 0 ? "—" : t.fee ? formatNaira(t.fee) : "Free"} />
-            {t.toFreeDelivery > 0 && <p className="-mt-1 text-xs text-muted">{formatNaira(t.toFreeDelivery)} more for free delivery</p>}
             {t.creditUsed > 0 && <Row label="Account credit" value={`−${formatNaira(t.creditUsed)}`} />}
             <div className="mt-1 flex items-baseline justify-between border-t border-hairline pt-3">
               <dt className="font-semibold">Total</dt>
@@ -131,10 +131,11 @@ export function OrderSummary({
         >
           <div className="mx-auto flex max-w-[28rem] items-center gap-3 rounded-full border border-hairline bg-surface/95 p-1.5 pl-5 shadow-lg backdrop-blur">
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="font-semibold">{formatNaira(t.total)}</p>
+              <p className="font-semibold">
+                {t.count} {t.count === 1 ? "item" : "items"}
+              </p>
               <p className="truncate text-xs text-muted">
-                {t.fee ? `incl. ${formatNaira(t.fee)} delivery` : "Free delivery"}
-                {t.creditUsed ? ` · ${formatNaira(t.creditUsed)} credit off` : ""}
+                {formatNaira(t.total)} {t.fee ? "with delivery" : "· free delivery"}
               </p>
             </div>
             {gated ? (
@@ -147,7 +148,7 @@ export function OrderSummary({
               </LinkButton>
             ) : (
               <LinkButton href="/account/addresses?next=/basket" size="sm" className="shrink-0 rounded-full py-3">
-                Add address
+                Change address
               </LinkButton>
             )}
           </div>

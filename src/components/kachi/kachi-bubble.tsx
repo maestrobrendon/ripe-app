@@ -574,7 +574,7 @@ function GuestBubble() {
         <p className="rounded-[18px] bg-mint-pop/30 px-4 py-3 text-[13px] leading-relaxed">
           Want me to remember this and build your basket?{" "}
           <Link href="/start" className="font-semibold underline underline-offset-2">
-            Get started
+            Sign up
           </Link>
           . It&apos;s free, and nothing is charged until you check out.
         </p>

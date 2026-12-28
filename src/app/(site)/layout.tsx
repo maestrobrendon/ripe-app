@@ -23,6 +23,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { OfflineBanner } from "@/components/offline-banner";
 import { AppSetup } from "@/components/app/app-setup";
+import { QuickQuestions } from "@/components/welcome/quick-questions";
+import { isNewAccount } from "@/lib/new-account";
 
 /**
  * Basket offers itself as an installable app only to signed-in customers:
@@ -64,7 +66,7 @@ export default async function SiteRootLayout({ children }: { children: React.Rea
       <body className="flex min-h-full flex-col" style={user ? undefined : ({ "--mobile-nav-h": "0px" } as React.CSSProperties)}>
         <MotionProvider>
           <SiteSettingsProvider settings={settings}>
-          <ZoneProvider initialZoneName={zoneName} autoOpen={!user}>
+          <ZoneProvider initialZoneName={zoneName}>
             <CartProvider initial={cart}>
                 {/* One-off messages carried in the address (?paid=1 and the like). */}
                 <Suspense fallback={null}>
@@ -91,7 +93,9 @@ export default async function SiteRootLayout({ children }: { children: React.Rea
                     for signed-in customers the real Kachi, who can change things. */}
                 <KachiBubble signedIn={Boolean(user)} />
                 {/* Kachi's offer to install Basket as an app, and app notifications. */}
-                {user && <AppSetup />}
+                {user && <AppSetup ask={!isNewAccount(user)} />}
+                {/* What sign-up no longer asks: three skippable questions, half a minute in. */}
+                {user && !user.onboardingCompleted && <QuickQuestions userId={user.id} goalKnown={Boolean(user.preferences?.primaryGoal)} areaKnown={Boolean(zoneName)} />}
             </CartProvider>
           </ZoneProvider>
           </SiteSettingsProvider>

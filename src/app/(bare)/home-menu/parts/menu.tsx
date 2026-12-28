@@ -3,107 +3,46 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { spring } from "@/lib/motion/tokens";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { MagneticLink, Reveal, setScrollLocked } from "../../home-next/parts/runtime";
-import { MENU_GOALS, type MenuGoal, type MenuRecipe } from "../recipes";
+import type { MenuRecipe } from "../recipes";
 import { useMenu } from "@/components/menu-provider";
 import { track } from "@/lib/analytics";
 import type { MenuProduct } from "../types";
-import { Check, Clock, Eyebrow, IngredientChip, People, ShareMeter, splitRecipe } from "./shared";
+import { Clock, IngredientChip, People, ShareMeter, splitRecipe } from "./shared";
 
-export function Menu({
-  goal,
-  onGoal,
-  products,
-  signedIn,
-}: {
-  goal: MenuGoal;
-  onGoal: (g: MenuGoal) => void;
-  products: Record<string, MenuProduct>;
-  signedIn: boolean;
-}) {
+/** How many the homepage shows: a taste, with the rest a tap away. */
+const SHOWN = 3;
+
+export function Menu({ products, signedIn }: { products: Record<string, MenuProduct>; signedIn: boolean }) {
   const MENU = useMenu();
   const [open, setOpen] = useState<MenuRecipe | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  const recipes = MENU.filter((r) => r.goal === goal);
-  const trio = recipes.length >= 3;
+  // In the menu's own order (the dishes people here know come first), one
+  // that anyone can open in full before a members-only one.
+  const recipes = [...MENU.filter((r) => r.image && !r.membersOnly), ...MENU.filter((r) => r.image && r.membersOnly)].slice(0, SHOWN);
 
   return (
-    <section data-track-section="home-recipes" id="menu" className="scroll-mt-20 py-12 sm:py-24">
+    <section data-track-section="home-recipes" id="menu" className="scroll-mt-20 py-14 sm:py-24">
       <div className="hm-wrap">
-        <div>
-          <Reveal className="max-w-[44rem]">
-            <Eyebrow>This week&apos;s recipes</Eyebrow>
-            <h2 className="hm-h2">So none of it sits in the fridge.</h2>
-            <p className="hm-lede mt-4">
-              <span className="md:hidden">Recipes from what&apos;s in your basket. Pick a goal.</span>
-              <span className="max-md:hidden">Every week, recipes built from what&apos;s in your basket. Pick your goal and the menu follows.</span>
-            </p>
-          </Reveal>
+        <Reveal>
+          <h2 className="hm-h2">Recipes come with it.</h2>
+          <p className="hm-lede mt-3">So you know what to do with everything you get.</p>
+        </Reveal>
 
-          <LayoutGroup id="hm-goal">
-            <div className="-mx-4 mt-8 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" role="tablist" aria-label="Recipes for">
-              {MENU_GOALS.map((g) => {
-                const on = goal === g.id;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    aria-controls="hm-menu-grid"
-                    onClick={() => onGoal(g.id)}
-                    className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-semibold transition-colors ${on ? "text-paper-white" : "text-carbon/65 hover:text-carbon"}`}
-                  >
-                    {on && <motion.span layoutId="hm-goal-pill" transition={spring.indicator} className="absolute inset-0 rounded-full bg-carbon" />}
-                    <span className="relative">{g.short}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
+        {/* On phones, a row you swipe through (see .hm-rail). */}
+        <div className="hm-rail mt-8 md:grid md:grid-cols-3 md:gap-5">
+          {recipes.map((r) => (
+            <RecipeCard key={r.slug} recipe={r} onOpen={() => setOpen(r)} />
+          ))}
         </div>
 
-        {/* Three or more: one large card and a stack beside it. Fewer: equal
-            cards side by side. On phones, a rail (see .hm-rail). */}
-        <div
-          id="hm-menu-grid"
-          role="tabpanel"
-          className={`hm-rail mt-6 md:grid md:gap-5 ${trio ? "md:grid-cols-[1.25fr_1fr] md:grid-rows-2" : "md:grid-cols-2"}`}
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {recipes.map((r, i) => (
-              <motion.div
-                key={r.slug}
-                layout
-                initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ ...spring.smooth, delay: i * 0.05 }}
-                className={trio && i === 0 ? "md:row-span-2" : ""}
-              >
-                <RecipeCard recipe={r} products={products} large={!trio || i === 0} tall={trio && i === 0} onOpen={() => setOpen(r)} />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        {/* On phones the cards say "8 of 10 ingredients in your basket" themselves,
-            so the key is left out and only the link stays. */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-[#f3f5f0] px-5 py-4 max-md:mt-6 max-md:justify-center max-md:bg-transparent max-md:p-0 sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] max-md:hidden">
-            <span className="inline-flex items-center gap-2">
-              <i className="h-2 w-5 rounded-full bg-mint-pop" aria-hidden /> In your basket
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <i className="h-2 w-5 rounded-full border-[1.5px] border-ember" aria-hidden /> Grab it elsewhere
-            </span>
-          </div>
-          <Link href="/recipes" className="text-[14px] font-semibold underline decoration-carbon/25 underline-offset-4 hover:decoration-carbon">
-            See every recipe
-          </Link>
+        <div className="mt-8 max-sm:grid">
+          <MagneticLink href="/recipes" variant="soft" arrow>
+            See all recipes
+          </MagneticLink>
         </div>
       </div>
 
@@ -112,45 +51,16 @@ export function Menu({
   );
 }
 
-/** tall: the lead card of three, whose photo fills the height of the stack beside it. Others keep their own ratio. */
-function RecipeCard({ recipe, products, large, tall = false, onOpen }: { recipe: MenuRecipe; products: Record<string, MenuProduct>; large: boolean; tall?: boolean; onOpen: () => void }) {
-  const { basket, total } = splitRecipe(recipe, products);
+function RecipeCard({ recipe, onOpen }: { recipe: MenuRecipe; onOpen: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group hm-photo flex h-full w-full flex-col overflow-hidden rounded-[26px] bg-[#f3f5f0] text-left"
-      aria-label={`${recipe.title}. ${basket.length} of ${total} ingredients from your basket. Open the recipe.`}
-    >
-      <div className={`relative w-full overflow-hidden ${tall ? "aspect-[4/3] md:aspect-auto md:min-h-[280px] md:flex-1" : large ? "aspect-[4/3]" : "aspect-[16/9]"}`}>
-        <Image src={recipe.image} alt={recipe.alt} fill sizes={large ? "(min-width: 768px) 600px, 100vw" : "(min-width: 768px) 480px, 100vw"} className="object-cover" />
-        <span className="absolute top-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-paper-white/92 px-3 text-[13px] font-semibold backdrop-blur-sm">
-          <Clock className="h-4 w-4" />
-          {recipe.minutes} min
-        </span>
-      </div>
-      <div className={`flex flex-col gap-3 ${large ? "p-6 sm:p-7" : "p-5"}`}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className={large ? "hm-h3" : "text-[17px] leading-snug font-semibold tracking-[-0.02em]"}>{recipe.title}</h3>
-            {large && <p className="mt-2 hidden text-[15px] leading-relaxed text-[var(--hm-ink-2)] md:block">{recipe.hook}</p>}
-          </div>
-          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper-white transition-transform duration-(--dur-base) group-hover:rotate-45" aria-hidden>
-            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M10 4v12M4 10h12" />
-            </svg>
-          </span>
-        </div>
-        <div>
-          <ShareMeter have={basket.length} total={total} />
-          <p className="mt-2 text-[13px] font-medium text-[var(--hm-ink-2)]">
-            <b className="font-semibold text-carbon">
-              {basket.length} of {total}
-            </b>{" "}
-            ingredients in your basket
-          </p>
-        </div>
-      </div>
+    <button type="button" onClick={onOpen} className="group hm-photo flex w-full flex-col overflow-hidden rounded-[26px] bg-[#f3f5f0] text-left">
+      <span className="relative block aspect-[4/3] w-full overflow-hidden">
+        <Image src={recipe.image} alt={recipe.alt} fill sizes="(min-width: 768px) 420px, 82vw" className="object-cover" />
+      </span>
+      <span className="flex flex-1 items-start justify-between gap-4 p-5">
+        <span className="text-[18px] leading-snug font-semibold tracking-[-0.02em]">{recipe.title}</span>
+        <span className="mt-0.5 shrink-0 text-[14px] text-[var(--hm-ink-2)]">{recipe.minutes} min</span>
+      </span>
     </button>
   );
 }
@@ -271,12 +181,9 @@ function RecipeSheet({ recipe, products, signedIn, onClose }: { recipe: MenuReci
                   </ol>
                 </div>
 
-                <div className="mt-8 flex flex-col gap-3 border-t border-[var(--hm-line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="flex items-center gap-2 text-[14px] text-[var(--hm-ink-2)]">
-                    <Check className="h-4 w-4 text-[#0f7a48]" /> Kachi can put this in your plan.
-                  </p>
-                  <MagneticLink href={signedIn ? "/recipes" : `/start?goal=${recipe.goal}&recipe=${recipe.slug}`} size="md" arrow>
-                    {signedIn ? "Add to my plan" : "Start with this recipe"}
+                <div className="mt-8 grid border-t border-[var(--hm-line)] pt-6 sm:flex">
+                  <MagneticLink href={signedIn ? `/recipes/${recipe.slug}` : `/start?goal=${recipe.goal}&recipe=${recipe.slug}`} size="md" arrow>
+                    {signedIn ? "Open this recipe" : "Sign up to cook this"}
                   </MagneticLink>
                 </div>
               </div>

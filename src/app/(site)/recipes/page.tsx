@@ -3,7 +3,6 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { memberPricing } from "@/lib/basket-rules";
-import { GOALS } from "@/lib/assistant";
 import { GOAL_LABEL, HOUSEHOLD_TYPE_LABEL } from "@/lib/format";
 import { ProductImage } from "@/components/product-image";
 import { Icon } from "@/components/ui/icon";
@@ -18,7 +17,7 @@ import { getOrCreateWeeklyPlan, weekStartWithOffset, parseDays, MEAL_SLOTS } fro
 import type { DeliveryDay } from "@/generated/prisma/enums";
 import { MENU_GOALS, type MenuGoal, type MenuRecipe } from "@/lib/menu-types";
 import { getMenu } from "@/lib/menu";
-import { Eyebrow } from "@/app/(bare)/home-menu/parts/shared";
+import { SignUpBand } from "@/components/marketing/sign-up-band";
 import { MenuBrowser } from "./menu-browser";
 import { KachiMark } from "@/components/kachi-mark";
 import { getMenuCards } from "./recipe-data";
@@ -29,8 +28,6 @@ import "@/app/(bare)/home-menu/home-menu.css";
 export const metadata = { title: "Recipes. BasketNG" };
 
 const PLANNER_IMAGE_ID = "basket-recipes-unpacking";
-// The guest hero's photo collage: one tall, two stacked.
-const HERO_RECIPES = ["nigerian-salad-bowl", "nigerian-fruit-salad-with-condensed-milk", "chunky-vegetable-stew-ata-dindin-style"];
 // The signed-in header's little table of dishes.
 const HEADER_SLUGS = ["chicken-suya-power-bowl", "nigerian-party-coleslaw-with-sweet-corn", "avocado-toast-with-ata-rodo-salsa"];
 
@@ -82,8 +79,7 @@ export default async function RecipesPage({
   const showSavedFilter = savedRecipeIds.size > 0;
   const isSavedFilter = saved === "1" && showSavedFilter;
 
-  const [recipes, totalRecipes] = await Promise.all([
-    prisma.recipe.findMany({
+  const recipes = await prisma.recipe.findMany({
       where: {
         status: "PUBLISHED",
         // The menu above already shows its recipes, and one without a photo isn't ready.
@@ -96,9 +92,7 @@ export default async function RecipesPage({
       },
       // The dishes people here already eat first, the less familiar after (sortOrder, set with the menu).
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-    }),
-    prisma.recipe.count({ where: { status: "PUBLISHED", onMenu: false, image: { not: null }, NOT: { image: "" } } }),
-  ]);
+  });
 
   const prefs = user?.preferences;
   const firstName = user?.name.trim().split(/\s+/)[0] ?? null;
@@ -185,14 +179,19 @@ export default async function RecipesPage({
   const initialMenuGoal = MENU_GOALS.some((g) => g.id === forParam) ? (forParam as MenuGoal) : null;
 
   const menuSection = (
-    <section className="hm" aria-labelledby="menu-title">
-      <div className="hm-wrap py-10 sm:py-14">
+    <section className="hm" aria-labelledby={tier === "guest" ? "recipes-title" : "menu-title"}>
+      <div className="hm-wrap pt-6 pb-12 sm:pt-8 sm:pb-16">
         {tier !== "guest" && (
-          <div className="mb-8">
+          <div className="mb-6 flex items-center justify-between gap-4">
             <h2 id="menu-title" className="hm-h3 text-[1.6rem]!">
               This week&apos;s menu
             </h2>
-            <p className="mt-1.5 text-[15px] text-[var(--hm-ink-2)]">Open a recipe for amounts, tools and steps, then add what it needs in one tap.</p>
+            {savedRecipeIds.size > 0 && (
+              <Link href="/recipes/saved" className="tap-target flex items-center gap-1.5 text-[15px] font-semibold">
+                <Icon name="favourite" size={16} strokeWidth={1.75} />
+                Saved
+              </Link>
+            )}
           </div>
         )}
         <MenuBrowser
@@ -206,77 +205,13 @@ export default async function RecipesPage({
     </section>
   );
 
-  // The ask, once the browsing has made the case: pick a goal, start there.
-  const signUpBand = (
-    <section className="hm" aria-labelledby="band-title">
-      <div className="hm-wrap pb-16 sm:pb-24">
-        <div className="rounded-[32px] bg-carbon px-6 py-10 text-paper-white sm:px-10 sm:py-14">
-          <h2 id="band-title" className="hm-h2 max-w-[18ch]">
-            Pick your recipes. We bring the produce.
-          </h2>
-          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-paper-white/75">
-            Tell us what you&apos;re eating for and we&apos;ll plan the week around it: the recipes, and the fresh produce for them, delivered on your day.
-          </p>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {MENU_GOALS.map((g) => (
-              <li key={g.id}>
-                <Link
-                  href={`/start?goal=${g.id}`}
-                  className="group flex h-full flex-col justify-between gap-6 rounded-[22px] bg-paper-white/8 p-5 transition-colors hover:bg-paper-white/14"
-                >
-                  <span className="text-[17px] font-semibold">{g.label}</span>
-                  <span className="flex items-center justify-between text-[13px] text-paper-white/70">
-                    {menuCards.filter((r) => r.goal === g.id).length} recipes
-                    <svg viewBox="0 0 20 20" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M4 10h12M11 5l5 5-5 5" />
-                    </svg>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-
   const librarySection = (
     <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-heading-lg">More ideas</h2>
-          <p className="mt-2 text-muted">
-            {isFiltered
-              ? `${recipes.length} of ${totalRecipes} recipes match.`
-              : "Filter by what you are eating for."}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        <Link
-          href="/recipes"
-          className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-            !isFiltered ? "bg-carbon text-white" : "border border-border hover:bg-sky-wash"
-          }`}
-        >
-          All recipes
-        </Link>
-        {GOALS.map((g) => (
-          <Link
-            key={g.slug}
-            href={`/recipes?goal=${g.slug}`}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-              goal === g.slug ? "bg-carbon text-white" : "border border-border hover:bg-sky-wash"
-            }`}
-          >
-            {GOAL_LABEL[g.slug] ?? g.label}
-          </Link>
-        ))}
-        {user && (
-          <Link href="/recipes/saved" className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium transition hover:bg-sky-wash">
-            <Icon name="favourite" size={14} strokeWidth={1.75} />
-            Saved{savedRecipeIds.size > 0 ? ` · ${savedRecipeIds.size}` : ""}
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-heading-lg">More ideas</h2>
+        {isFiltered && !ingredientProduct && (
+          <Link href="/recipes" className="tap-target font-semibold text-carbon underline underline-offset-4">
+            Show all
           </Link>
         )}
       </div>
@@ -349,15 +284,13 @@ export default async function RecipesPage({
   );
 
   const produceSection = (
-    <section className={tier === "guest" ? "border-y border-border bg-sky-wash" : ""}>
+    <section>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
-            <h2 className="text-heading-lg">{tier === "guest" ? "Not sure what to cook?" : "Your produce for the week"}</h2>
+            <h2 className="text-heading-lg">Your produce for the week</h2>
             <p className="mt-4 text-base text-muted">
-              {tier === "guest"
-                ? "Answer two questions and we will list the fruit and vegetables to buy for the week. Everything comes off our shelves, so the gaps go straight to your cart."
-                : "Answer two questions and we will list the fruit and vegetables to buy, grouped by whether you eat it raw or cook it."}
+              Answer two questions and we&apos;ll list what to buy.
             </p>
           </div>
 
@@ -387,27 +320,14 @@ export default async function RecipesPage({
   return (
     <div>
       {tier === "guest" ? (
-        <section className="hm bg-[var(--hm-tint)]" aria-labelledby="recipes-title">
-          <div className="hm-wrap grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <Eyebrow>Recipes</Eyebrow>
-              <h1 id="recipes-title" className="hm-h2 max-w-[16ch]">
-                Food worth cooking, from what&apos;s fresh this week.
-              </h1>
-              <p className="hm-lede mt-4 max-w-2xl">
-                Bowls, wraps, salads and quick pans from around the world, rebuilt around Lagos produce. Every recipe shows what
-                we bring, how much you need and how to cook it, step by step.
-              </p>
-            </div>
-            <div className="hidden grid-cols-2 grid-rows-2 gap-3 lg:grid lg:h-[360px]" aria-hidden>
-              {pickDishes(MENU, HERO_RECIPES).map((r, i) => (
-                <div key={r.slug} className={`relative overflow-hidden rounded-[24px] ${i === 0 ? "row-span-2" : ""}`}>
-                  <Image src={r.image} alt="" fill priority sizes="260px" className="object-cover" />
-                </div>
-              ))}
-            </div>
+        <div className="hm">
+          <div className="hm-wrap pt-8 sm:pt-12">
+            <h1 id="recipes-title" className="hm-h2">
+              Recipes
+            </h1>
+            <p className="hm-lede mt-2">Easy things to make with what we bring. Tap one to see how.</p>
           </div>
-        </section>
+        </div>
       ) : (
         // Personalization strip: an account already knows the customer, so
         // this replaces the marketing hero and trust badges entirely rather
@@ -494,8 +414,7 @@ export default async function RecipesPage({
       {tier === "guest" ? (
         <>
           {menuSection}
-          {signUpBand}
-          {produceSection}
+          <SignUpBand title="Like the look of these?" body="Sign up and we'll bring the fruit and veg for them." />
         </>
       ) : (
         <>

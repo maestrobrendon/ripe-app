@@ -114,12 +114,6 @@ export function CartView() {
               </p>
             )}
 
-            {!delivery.isFree && (
-              <p className="mt-4 text-xs text-muted">
-                Add {formatNaira(delivery.toFreeDelivery)} more for free delivery.
-              </p>
-            )}
-
             <Link
               href="/checkout"
               className="mt-4 block rounded-full bg-carbon px-6 py-3 text-center text-sm font-medium text-white hover:bg-carbon/85"

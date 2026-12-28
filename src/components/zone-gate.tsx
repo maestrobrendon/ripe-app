@@ -1,12 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { Button } from "@/components/ui/button";
 import { spring } from "@/lib/motion/tokens";
-import { CONSENT_CHOSEN_EVENT, readConsent } from "@/lib/analytics";
 import { findMyArea, locateHelp } from "@/lib/locate";
 
 type Zone = { slug: string; name: string; area: string };
@@ -22,34 +21,17 @@ export function useZone() {
   return useContext(ZoneContext);
 }
 
-const DISMISSED_KEY = "ripe_zone_dismissed_at";
-const QUIET_FOR = 30 * 86_400_000;
-/** Pages where someone is typing or paying: the question waits until they move on. */
-const QUIET_PAGES = ["/login", "/forgot-password", "/reset-password", "/cart", "/checkout"];
-
-/** Whether a guest closed the area question recently enough not to ask again. */
-function recentlyDismissed() {
-  try {
-    const at = Number(localStorage.getItem(DISMISSED_KEY));
-    return Number.isFinite(at) && Date.now() - at < QUIET_FOR;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * The area question. It opens by itself only for guests who haven't told us
- * their area, and once closed stays closed for a month. Signed-in customers
- * are never interrupted: their area comes from their address.
+ * The area question. It never opens by itself: people arrive to look at food,
+ * and checkout asks for the address anyway. It's there from the header and
+ * wherever a delivery day depends on it.
  */
 export function ZoneProvider({
   children,
   initialZoneName,
-  autoOpen = true,
 }: {
   children: React.ReactNode;
   initialZoneName: string | null;
-  autoOpen?: boolean;
 }) {
   const [zoneName, setZoneName] = useState(initialZoneName);
   const [open, setOpen] = useState(false);
@@ -60,28 +42,10 @@ export function ZoneProvider({
   const [email, setEmail] = useState("");
   const [saved, setSaved] = useState(false);
   const router = useRouter();
-  const pathname = usePathname();
-  const quiet = QUIET_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const openPicker = useCallback(() => setOpen(true), []);
 
   useBodyScrollLock(open);
-
-  useEffect(() => {
-    if (!autoOpen || quiet || zoneName || recentlyDismissed()) return;
-    // A beat after the page appears, so it reads as a question rather than a
-    // wall; and never on top of the cookie banner, which asks first.
-    let t = 0;
-    const ask = () => {
-      t = window.setTimeout(() => setOpen(true), 800);
-    };
-    if (readConsent() !== null) ask();
-    else window.addEventListener(CONSENT_CHOSEN_EVENT, ask, { once: true });
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener(CONSENT_CHOSEN_EVENT, ask);
-    };
-  }, [zoneName, autoOpen, quiet]);
 
   useEffect(() => {
     if (open && zones.length === 0) {
@@ -133,14 +97,7 @@ export function ZoneProvider({
     }
   };
 
-  const dismiss = useCallback(() => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, String(Date.now()));
-    } catch {
-      // Private browsing: it may ask again next time, which is fine.
-    }
-    setOpen(false);
-  }, []);
+  const dismiss = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return;

@@ -5,10 +5,9 @@ import { MENU_GOALS, type MenuGoal } from "@/app/(bare)/home-menu/recipes";
 import { RecipeCard } from "./recipe-card";
 import type { RecipeCardView } from "./recipe-data";
 
-const TIMES = [
-  { id: 15, label: "15 min or less" },
-  { id: 30, label: "30 min or less" },
-] as const;
+/** How many show before "Show more": a page someone can take in, not the whole library. */
+const FIRST = 8;
+const MORE = 12;
 
 const chip = (on: boolean) =>
   `inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
@@ -16,10 +15,8 @@ const chip = (on: boolean) =>
   }`;
 
 /**
- * Browse the menu: search by dish or ingredient, narrow by goal and time.
- * Unfiltered, the first recipe leads as a large card, the way a magazine
- * opens; any filter turns it into a plain grid with a count. The goal lives
- * in ?for= so a recipe page's breadcrumb can link straight back to it.
+ * Browse the menu: search by dish or ingredient, or tap a goal. A few show
+ * first and the rest are one tap away. The goal lives in ?for= so a recipe page's breadcrumb can link straight back to it.
  */
 export function MenuBrowser({
   recipes,
@@ -38,7 +35,7 @@ export function MenuBrowser({
 }) {
   const saveFor = (r: RecipeCardView) => (savedIds ? { saved: Boolean(r.id && savedIds.includes(r.id)), signedIn } : undefined);
   const [goal, setGoal] = useState<MenuGoal | null>(initialGoal);
-  const [maxMinutes, setMaxMinutes] = useState<number | null>(null);
+  const [count, setCount] = useState(FIRST);
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim().toLowerCase());
 
@@ -52,11 +49,8 @@ export function MenuBrowser({
   const shown = recipes.filter(
     (r) =>
       (!goal || r.goal === goal) &&
-      (!maxMinutes || r.minutes <= maxMinutes) &&
       (!q || [r.title, r.hook, ...(ingredientNames[r.slug] ?? [])].some((t) => t.toLowerCase().includes(q))),
   );
-  const filtered = Boolean(goal || maxMinutes || q);
-  const [lead, ...rest] = shown;
 
   return (
     <div>
@@ -81,27 +75,18 @@ export function MenuBrowser({
             All
           </button>
           {MENU_GOALS.map((g) => (
-            <button key={g.id} type="button" aria-pressed={goal === g.id} onClick={() => setGoal(goal === g.id ? null : g.id)} className={chip(goal === g.id)}>
+            <button key={g.id} type="button" aria-pressed={goal === g.id} onClick={() => {
+                setGoal(goal === g.id ? null : g.id);
+                setCount(FIRST);
+              }} className={chip(goal === g.id)}>
               {g.short}
-            </button>
-          ))}
-          <span className="mx-1 w-px shrink-0 self-stretch bg-[var(--hm-line)]" aria-hidden />
-          {TIMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={maxMinutes === t.id}
-              onClick={() => setMaxMinutes(maxMinutes === t.id ? null : t.id)}
-              className={chip(maxMinutes === t.id)}
-            >
-              {t.label}
             </button>
           ))}
         </div>
       </div>
 
-      <p className="mt-6 text-[14px] text-[var(--hm-ink-2)]" aria-live="polite">
-        {filtered ? `${shown.length} of ${recipes.length} recipes` : `${recipes.length} recipes this week`}
+      <p className="sr-only" aria-live="polite">
+        {shown.length} {shown.length === 1 ? "recipe" : "recipes"}
       </p>
 
       {shown.length === 0 ? (
@@ -112,7 +97,6 @@ export function MenuBrowser({
             type="button"
             onClick={() => {
               setGoal(null);
-              setMaxMinutes(null);
               setQuery("");
             }}
             className="mt-5 inline-flex h-11 items-center rounded-full bg-carbon px-5 text-[14px] font-semibold text-paper-white"
@@ -120,31 +104,20 @@ export function MenuBrowser({
             Show every recipe
           </button>
         </div>
-      ) : filtered ? (
-        <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((r, i) => (
-            <li key={r.slug}>
-              <RecipeCard recipe={r} priority={i < 3} save={saveFor(r)} />
-            </li>
-          ))}
-        </ul>
       ) : (
         <>
-          <div className="mt-4 grid gap-5 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-2">
-            <div className="lg:row-span-2">
-              <RecipeCard recipe={lead} priority large save={saveFor(lead)} />
-            </div>
-            {rest.slice(0, 2).map((r) => (
-              <RecipeCard key={r.slug} recipe={r} priority save={saveFor(r)} />
-            ))}
-          </div>
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.slice(2).map((r) => (
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {shown.slice(0, count).map((r, i) => (
               <li key={r.slug}>
-                <RecipeCard recipe={r} save={saveFor(r)} />
+                <RecipeCard recipe={r} priority={i < 2} save={saveFor(r)} />
               </li>
             ))}
           </ul>
+          {shown.length > count && (
+            <button type="button" onClick={() => setCount(count + MORE)} className="mx-auto mt-8 flex h-13 w-full items-center justify-center rounded-full bg-[var(--hm-tint)] px-8 text-[16px] font-semibold transition-colors hover:bg-[var(--hm-tint-2)] sm:w-auto">
+              Show more
+            </button>
+          )}
         </>
       )}
     </div>

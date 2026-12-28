@@ -88,8 +88,8 @@ export const COACH_ANSWERS: CoachAnswer[] = [
     id: "account",
     keywords: ["create an account", "sign up", "signup", "register", "get started", "how do i join"],
     answer:
-      "Creating an account is free and takes a few questions about what you eat, so your first basket starts close to right. No card is needed.",
-    link: { label: "Get started", href: "/start" },
+      "Signing up is free and takes less than a minute: your name, your email or phone, and a password. No card is needed.",
+    link: { label: "Sign up free", href: "/start" },
   },
   {
     id: "how-it-works",

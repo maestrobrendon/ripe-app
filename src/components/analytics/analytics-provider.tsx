@@ -159,6 +159,8 @@ export function AnalyticsProvider({ user, dockAware = false }: { user: Analytics
     track("cookie_consent", { choice: c });
   };
 
-  if (!asking) return null;
+  // Signing up and the guide after it have one thing to do each: the question
+  // waits for the next page. Nothing optional is stored until it's answered.
+  if (!asking || (!inSettings && /^\/(start|welcome)(\/|$)/.test(pathname))) return null;
   return <ConsentBanner key={String(inSettings)} current={consent} onChoose={choose} dockAware={dockAware} startInSettings={inSettings} />;
 }

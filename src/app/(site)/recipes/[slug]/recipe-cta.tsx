@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { formatNaira } from "@/lib/format";
 import { Check, ShareMeter } from "@/app/(bare)/home-menu/parts/shared";
 import { sendRecipeBySlug } from "../meal-plan-actions";
 
@@ -17,8 +16,6 @@ export type CtaProps = {
   total: number;
   /** Ingredients still to get (all of them, unless a subscriber already has some). */
   toGet: number;
-  /** What those cost at one minimum order each. */
-  cost: number;
 };
 
 const arrow = (
@@ -28,14 +25,16 @@ const arrow = (
 );
 
 /**
- * The one thing every recipe page asks for. A guest starts sign-up with this
+ * The one thing every recipe page asks for. No price here: a sum on every
+ * recipe reads as a bill growing while people are only looking. Prices are on
+ * the produce and in the basket. A guest starts sign-up with this
  * recipe already picked; an account gets what its order doesn't already
  * have added in one tap.
  * Drawn twice: a card beside the recipe on wide screens, a bar along the
  * bottom on phones.
  */
 export function RecipeCta(props: CtaProps) {
-  const { signedIn, fromBasket, total, toGet, cost, startHref, slug } = props;
+  const { signedIn, fromBasket, total, toGet, startHref, slug } = props;
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ added: number; label: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,7 +52,7 @@ export function RecipeCta(props: CtaProps) {
     });
 
   const nothingToGet = signedIn && toGet === 0;
-  const label = !signedIn ? "Start with this recipe" : `Add the ${toGet} you don't have`;
+  const label = !signedIn ? "Sign up to cook this" : `Add the ${toGet} you don't have`;
 
   const action = (size: "md" | "sm") => {
     const cls = `inline-flex w-full items-center justify-center gap-2 rounded-full bg-carbon font-semibold text-paper-white transition hover:bg-carbon/85 disabled:opacity-60 ${size === "md" ? "h-13 text-[15px]" : "h-12 text-[14px]"}`;
@@ -99,12 +98,6 @@ export function RecipeCta(props: CtaProps) {
             </b>{" "}
             ingredients we can bring
           </p>
-          {toGet > 0 && !result && (
-            <p className="mt-5 flex items-baseline justify-between border-t border-[var(--hm-line)] pt-4 text-[14px]">
-              <span className="text-[var(--hm-ink-2)]">{signedIn ? `The ${toGet} you don't have` : "Produce from"}</span>
-              <b className="text-[18px] font-semibold tabular-nums">{formatNaira(cost)}</b>
-            </p>
-          )}
           <div className="mt-5">{action("md")}</div>
           {failed && <p className="mt-3 text-[13px] text-ember">That didn&apos;t go through. Try again in a moment.</p>}
           {!signedIn && (
@@ -127,10 +120,10 @@ export function RecipeCta(props: CtaProps) {
       >
         <div className="mx-auto flex max-w-xl items-center gap-3 rounded-full bg-paper-white p-1.5 pl-5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35),0_0_0_1px_var(--hm-line)]">
           <div className="min-w-0 flex-1 text-[13px] leading-tight">
-            {toGet > 0 && !result && <p className="font-semibold tabular-nums">from {formatNaira(cost)}</p>}
-            <p className="truncate text-[var(--hm-ink-2)]">
+            <p className="font-semibold">
               {fromBasket} of {total} ingredients
             </p>
+            <p className="truncate text-[var(--hm-ink-2)]">come from us</p>
           </div>
           <div className="shrink-0 [&>*]:px-5">{action("sm")}</div>
         </div>

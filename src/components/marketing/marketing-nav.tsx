@@ -39,7 +39,7 @@ export function MarketingNav({
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  // Below desktop, the hero's own "Try your first basket" is the one invitation
+  // Below desktop, the hero's own "Sign up free" is the one invitation
   // on the first screen; the header offers Sign in there, and its own button
   // once the hero's has scrolled away.
   const heroPassed = useHeroPassed();
@@ -118,7 +118,7 @@ export function MarketingNav({
             </Link>
           )}
           <MagneticLink href={signedIn ? "/basket" : "/start"} size="md" className={`h-10! px-4.5! text-[14px]! ${heroPassed ? "" : "max-lg:hidden"}`}>
-            {signedIn ? "Open your basket" : "Try a basket"}
+            {signedIn ? "Open your basket" : "Sign up"}
           </MagneticLink>
           <button
             type="button"
@@ -144,7 +144,7 @@ export function MarketingNav({
             {!signedIn && (
               <div className="mt-8 grid gap-3">
                 <Link href="/start" onClick={() => setOpen(false)} className="flex h-13 items-center justify-center rounded-full bg-carbon text-[15px] font-semibold text-paper-white">
-                  Try a basket
+                  Sign up free
                 </Link>
                 <Link href="/login" onClick={() => setOpen(false)} className="flex h-13 items-center justify-center rounded-full bg-[var(--hm-tint)] text-[15px] font-semibold">
                   Sign in

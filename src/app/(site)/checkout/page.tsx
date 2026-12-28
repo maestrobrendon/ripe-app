@@ -66,12 +66,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
             <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-soft-mist p-3.5 text-left">
               <KachiMark className="size-8 shrink-0" />
               <p className="text-[14px] leading-snug">
-                Your cart&apos;s saved and comes with you. Make a free account in about a minute, then pay in a minute, by card, transfer or USSD.
+                Your cart&apos;s saved and comes with you. Make a free account, then pay by card, transfer or USSD.
               </p>
             </div>
             <div className="mt-6 grid gap-2.5">
               <LinkButton href="/start?from=checkout&next=/checkout" size="lg" className="flex w-full justify-center">
-                Create my account
+                Sign up
               </LinkButton>
               <LinkButton href="/login?next=/checkout&from=checkout" size="lg" variant="secondary" className="flex w-full justify-center">
                 I already have an account
