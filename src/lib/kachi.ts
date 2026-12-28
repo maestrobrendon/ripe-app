@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { getOrCreateActiveDelivery, isMember, ownedDelivery } from "@/lib/order-container";
+import { getOrCreateActiveDelivery, ownedDelivery } from "@/lib/order-container";
+import { memberPricing } from "@/lib/basket-rules";
 import { getDeliveryCycle, zoneForUser } from "@/lib/delivery";
 import { cutoffLabel, longDate, orderPhrase } from "@/lib/delivery-labels";
 import type { CurrentUser } from "@/lib/session";
@@ -92,8 +93,8 @@ export async function buildListItems(
   const products = await prisma.product.findMany({ where: { id: { in: items.map((i) => i.product_id) } } });
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  // Prices follow membership, the same as checkout.
-  const memberPriced = isMember(user);
+  // The same prices as checkout.
+  const memberPriced = (await memberPricing(user)) !== null;
 
   const seen = new Set<string>();
   const lines: KachiListItem[] = [];

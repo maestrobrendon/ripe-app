@@ -5,6 +5,7 @@ import { CATEGORY_LABEL } from "@/lib/format";
 import type { Prisma, ProductCategory } from "@/generated/prisma/client";
 import { OFFERED } from "@/lib/product";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { getMenu } from "@/lib/menu";
 import { getMenuCards } from "@/app/(site)/recipes/recipe-data";
 import { RecipeCard } from "@/app/(site)/recipes/recipe-card";
@@ -25,7 +26,7 @@ export default async function SearchPage({
 }) {
   const [sp, user] = await Promise.all([searchParams, getCurrentUser()]);
   const q = sp.q?.trim() ?? "";
-  const member = Boolean(user?.subscriptionTierId);
+  const member = (await memberPricing(user)) !== null;
 
   const where: Prisma.ProductWhereInput = {};
   if (q) {

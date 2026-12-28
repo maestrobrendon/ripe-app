@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { getActiveBasketReadOnly, getBasketView } from "@/lib/basket";
 import type { RecipeSheetData } from "./recipe-sheet";
 
@@ -22,6 +23,7 @@ export async function getRecipeDetail(recipeId: string): Promise<RecipeSheetData
 
   let haveIds = new Set<string>();
   const isSubscriber = Boolean(user?.subscriptionTierId);
+  const memberPrices = (await memberPricing(user)) !== null;
   if (isSubscriber && user) {
     const activeBasket = await getActiveBasketReadOnly(user.id);
     if (activeBasket) {
@@ -45,7 +47,7 @@ export async function getRecipeDetail(recipeId: string): Promise<RecipeSheetData
         name: p.name,
         imageEmoji: p.imageEmoji,
         cloudinaryPublicId: p.cloudinaryPublicId,
-        price: isSubscriber ? p.memberPrice : p.standardPrice,
+        price: memberPrices ? p.memberPrice : p.standardPrice,
         have: haveIds.has(p.id),
       })),
   };

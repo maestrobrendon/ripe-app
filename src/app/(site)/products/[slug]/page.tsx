@@ -3,6 +3,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { toAddable, toCardData } from "@/lib/product";
 import { CATEGORY_LABEL } from "@/lib/format";
 import { BuyBox } from "@/components/buy-box";
@@ -76,7 +77,7 @@ export default async function ProductPage({
               product={toAddable(product)}
               name={product.name}
               inSeason={product.inSeason}
-              isSubscriber={Boolean(user?.subscriptionTierId)}
+              isSubscriber={(await memberPricing(user)) !== null}
             />
 
             <div className="mt-6 space-y-3 text-sm">

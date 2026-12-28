@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { prisma } from "@/lib/prisma";
 import { readActiveDelivery } from "@/lib/order-container";
 import { ProductImage } from "@/components/product-image";
@@ -20,7 +21,7 @@ import "@/app/(bare)/home-menu/home-menu.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const recipe = await getRecipeView(slug, { isSubscriber: false });
+  const recipe = await getRecipeView(slug, { memberPrices: false });
   if (!recipe) return {};
   const description = `${recipe.hook} ${recipe.minutes ? `Ready in ${recipe.minutes} minutes. ` : ""}Get the fresh produce delivered with Basket.`;
   return {
@@ -49,7 +50,7 @@ export default async function RecipePage({ params }: { params: Promise<{ slug: s
     basketProductIds = new Set(active ? (await prisma.basketItem.findMany({ where: { basketId: active.id }, select: { productId: true } })).map((i) => i.productId) : []);
   }
 
-  const recipe = await getRecipeView(slug, { isSubscriber, basketProductIds });
+  const recipe = await getRecipeView(slug, { memberPrices: (await memberPricing(user)) !== null, basketProductIds });
   if (!recipe) notFound();
   if (user && recipe.recipeId) saved = Boolean(await prisma.savedRecipe.findFirst({ where: { userId: user.id, recipeId: recipe.recipeId }, select: { id: true } }));
   const related = await getRelatedCards(recipe.slug, recipe.goal);

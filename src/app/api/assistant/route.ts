@@ -355,7 +355,7 @@ export async function POST(request: Request) {
           contentsLines: await contentsContext(before),
           recipeLines: library.lines,
           known,
-          account: accountContext(user, scoped),
+          account: await accountContext(user, scoped),
         }),
         messages,
         tools,

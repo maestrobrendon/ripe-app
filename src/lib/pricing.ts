@@ -16,6 +16,15 @@ export function hasFreeDelivery(planSlug: string | null | undefined): boolean {
   return Boolean(planSlug && FREE_DELIVERY_PLAN_SLUGS.includes(planSlug));
 }
 
+/**
+ * The order value that counts toward free delivery. With the event offer it's
+ * the order at standard prices: a discount must never take away free delivery
+ * they'd have had without it, or it could cost them more than it saves.
+ */
+export function deliveryBase(subtotal: number, standardSubtotal: number, offer: boolean): number {
+  return offer ? Math.max(subtotal, standardSubtotal) : subtotal;
+}
+
 export type DeliveryQuote = {
   fee: number;
   isFree: boolean;

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { GOALS } from "@/lib/assistant";
 import { GOAL_LABEL, HOUSEHOLD_TYPE_LABEL } from "@/lib/format";
 import { ProductImage } from "@/components/product-image";
@@ -62,6 +63,7 @@ export default async function RecipesPage({
   const byId = new Map(allProducts.map((p) => [p.id, p]));
 
   const isSubscriber = Boolean(user?.subscriptionTierId);
+  const memberPrices = (await memberPricing(user)) !== null;
   const tier: "guest" | "free" | "subscriber" = !user ? "guest" : isSubscriber ? "subscriber" : "free";
   const tab: Tab = tabParam === "planner" || tabParam === "produce" ? tabParam : "library";
   // Clamped so a stray query param can't generate a WeeklyMealPlan row for
@@ -314,7 +316,7 @@ export default async function RecipesPage({
                   name: p.name,
                   imageEmoji: p.imageEmoji,
                   cloudinaryPublicId: p.cloudinaryPublicId,
-                  price: isSubscriber ? p.memberPrice : p.standardPrice,
+                  price: memberPrices ? p.memberPrice : p.standardPrice,
                   have: activeBasketProductIds.has(p.id),
                 })),
             }),

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useCart } from "@/components/cart-provider";
 import { ProductImage } from "@/components/product-image";
 import { formatNaira } from "@/lib/format";
-import { quoteDelivery } from "@/lib/pricing";
+import { deliveryBase, quoteDelivery } from "@/lib/pricing";
 import { Icon } from "@/components/ui/icon";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { GetIdeasChat } from "@/components/get-ideas-chat";
@@ -15,7 +15,7 @@ export function CartView() {
   const cart = useCart();
   const signedIn = cart.container === "delivery";
   const [ideasOpen, setIdeasOpen] = useState(false);
-  const delivery = quoteDelivery(cart.subtotal, cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
+  const delivery = quoteDelivery(deliveryBase(cart.subtotal, cart.standardSubtotal, cart.offer), cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
   // Delivery is priced by area: until we know theirs, the total is the food alone, and says so.
   const feeKnown = delivery.isFree || cart.areaKnown;
   const total = cart.subtotal + (feeKnown ? delivery.fee : 0);

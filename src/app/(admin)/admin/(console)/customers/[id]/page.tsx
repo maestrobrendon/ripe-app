@@ -6,6 +6,7 @@ import { requireStaffPage } from "@/lib/admin/guard";
 import { can, type Role } from "@/lib/admin/permissions";
 import { maskAddress, maskEmail, maskPhone } from "@/lib/admin/pii";
 import { STATUS_LABEL } from "@/lib/order-status";
+import { memberPricing } from "@/lib/basket-rules";
 import { DELIVERY_DAY_LABEL } from "@/lib/format";
 import { Badge, Card, PageHeader } from "../../../_ui/kit";
 import { dayDate, naira, orderRef, statusTone, when } from "../../../_ui/format";
@@ -37,6 +38,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     prisma.subscriptionTier.findMany({ orderBy: { sortOrder: "asc" }, select: { slug: true, name: true, monthlyFee: true } }),
   ]);
   const erased = Boolean(user.erasedAt);
+  const offerOpen = (await memberPricing(user)) === "offer";
 
   return (
     <>
@@ -52,6 +54,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         actions={
           <div className="flex flex-wrap gap-2">
             {user.subscriptionTier ? <Badge tone="good">{user.subscriptionTier.name}</Badge> : <Badge>Pay as you go</Badge>}
+            {user.memberPriceTrialAt && !user.subscriptionTier && <Badge tone={offerOpen ? "good" : undefined}>{offerOpen ? "Event offer: trial at member prices" : "Event offer used"}</Badge>}
             {user.suspendedAt && <Badge tone="bad">Paused</Badge>}
             {erased && <Badge tone="bad">Erased</Badge>}
             {!erased && user.deletionRequestedAt && <Badge tone="warn">Asked to be deleted</Badge>}

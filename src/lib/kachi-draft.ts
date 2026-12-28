@@ -7,6 +7,7 @@ import { generate, kachiInstructions } from "@/lib/kachi-model";
 import { aboutCustomer, recipeLibrary, VOICE } from "@/lib/kachi";
 import { knownAboutCustomer, listMemories } from "@/lib/kachi-memory";
 import { priceFor, writeDeliveryLine } from "@/lib/order-container";
+import { memberPricing } from "@/lib/basket-rules";
 import { BUYABLE, isBuyable, snapQuantity } from "@/lib/product";
 import { formatNaira } from "@/lib/format";
 
@@ -98,7 +99,7 @@ export async function ensureDraft(basket: BasketForDraft, deliveryDate: Date) {
 
   const user = (await prisma.user.findUnique({ where: { id: basket.userId }, include: { subscriptionTier: true, deliveryZone: true, preferences: true } })) as CurrentUser | null;
   if (!user) return null;
-  const member = Boolean(user.subscriptionTierId);
+  const member = (await memberPricing(user)) !== null;
 
   const [market, library, known, memories] = await Promise.all([marketThisWeek(), recipeLibrary(), knownAboutCustomer(user), listMemories(user.id)]);
   const inBasket = new Map(basket.items.map((i) => [i.productId, i]));

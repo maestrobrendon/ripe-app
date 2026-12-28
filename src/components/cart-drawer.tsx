@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCart } from "@/components/cart-provider";
 import { ProductImage } from "@/components/product-image";
 import { formatNaira } from "@/lib/format";
-import { quoteDelivery } from "@/lib/pricing";
+import { deliveryBase, quoteDelivery } from "@/lib/pricing";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Icon } from "@/components/ui/icon";
@@ -17,7 +17,7 @@ export function CartDrawer() {
 
   useBodyScrollLock(cart.isOpen);
 
-  const delivery = quoteDelivery(cart.subtotal, cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
+  const delivery = quoteDelivery(deliveryBase(cart.subtotal, cart.standardSubtotal, cart.offer), cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
 
   return (
     <AnimatePresence>

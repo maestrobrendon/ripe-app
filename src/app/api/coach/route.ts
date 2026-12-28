@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { getActiveBasketReadOnly, getBasketView } from "@/lib/basket";
 import { recomputeStreak } from "@/lib/streak";
 import { computeCoachProgress } from "@/lib/coach";
@@ -35,7 +36,7 @@ function nextRewardLine(view: StreakView): string | null {
 
 export async function GET() {
   const user = await getCurrentUser();
-  const isSubscriber = Boolean(user?.subscriptionTierId);
+  const isSubscriber = (await memberPricing(user)) !== null;
 
   const [inSeason, orders, streak, basketView] = await Promise.all([
     prisma.product.findMany({

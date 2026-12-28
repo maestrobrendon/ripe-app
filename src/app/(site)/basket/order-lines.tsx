@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { formatNaira } from "@/lib/format";
 import { quantityLabel, shortDate, unitPriceLabel } from "@/lib/delivery-labels";
 import { orderAgain, startFromGoal } from "./actions";
-import { useOrderTotals } from "./order-summary";
+import { OfferSaving, useOrderTotals } from "./order-summary";
 
 const asProduct = (l: CartLine): AddableProduct => ({
   id: l.productId,
@@ -74,7 +74,8 @@ export function OrderLines({
       </div>
 
       {/* The desktop summary says this; on a phone it lives here, once. */}
-      {t.saving > 0 && (
+      {t.saving > 0 && t.offer && <OfferSaving saving={t.saving} className="mt-3 text-[13px] lg:hidden" />}
+      {t.saving > 0 && !t.offer && (
         <p className={`mt-3 rounded-xl px-3 py-2 text-xs lg:hidden ${t.member ? "bg-mint-pop/20" : "bg-soft-mist"}`}>
           {t.member ? (
             <>Membership saves you {formatNaira(t.saving)} on this basket.</>

@@ -43,7 +43,10 @@ export type CartSnapshot = {
   memberSubtotal: number;
   savingsIfMember: number;
   itemCount: number;
+  /** Pays member prices: a member, or someone with the one-time offer below. */
   isSubscriber: boolean;
+  /** Member prices on their one trial basket (the event offer), without a membership. */
+  offer: boolean;
   /** On a plan that includes delivery (Member Plus). */
   freeDelivery: boolean;
   /** The customer's area fee, or the lowest of any area when theirs isn't known. */
@@ -142,7 +145,7 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
 
   // The server is the truth: whenever the page is re-rendered on the server
   // (a refresh after Kachi, a recipe or Home changed the order), take its view.
-  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity]), initial.isSubscriber, initial.deliveryFee, initial.areaKnown]);
+  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity]), initial.isSubscriber, initial.offer, initial.deliveryFee, initial.areaKnown]);
   const lastKey = useRef(initialKey);
   useEffect(() => {
     if (initialKey === lastKey.current) return;

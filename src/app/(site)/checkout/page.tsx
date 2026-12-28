@@ -4,16 +4,16 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { readCart } from "@/lib/cart";
-import { isMember, ownedDelivery, priceFor, readActiveDelivery } from "@/lib/order-container";
+import { ownedDelivery, priceFor, readActiveDelivery } from "@/lib/order-container";
 import { dayIn, getDeliveryCycle } from "@/lib/delivery";
 import { cutoffFor, nextDeliveryDate } from "@/lib/delivery-dates";
 import { quantityLabel } from "@/lib/delivery-labels";
-import { hasFreeDelivery } from "@/lib/pricing";
+import { deliveryBase, hasFreeDelivery } from "@/lib/pricing";
 import { isBuyable } from "@/lib/product";
 import { formatPhone } from "@/lib/phone";
 import { listAddresses, addressLine } from "@/lib/addresses";
 import { creditBalance } from "@/lib/credit";
-import { confirmRight } from "@/lib/basket-rules";
+import { confirmRight, memberPricing } from "@/lib/basket-rules";
 import { basketName } from "@/lib/delivery-labels";
 import { getSiteSettings } from "@/lib/site-settings";
 import { transferReady } from "@/lib/site-settings-schema";
@@ -127,7 +127,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     getSiteSettings(),
   ]);
 
-  const member = isMember(user);
+  const pricing = await memberPricing(user);
+  const member = pricing !== null;
   const lines = items.filter((i) => isBuyable(i.product));
   if (!lines.length) redirect("/basket");
   const leftOut = items.filter((i) => !isBuyable(i.product)).map((i) => i.product.name);
@@ -178,6 +179,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
         leftOut={leftOut}
         subtotal={subtotal}
         memberSaving={member ? standard - subtotal : 0}
+        offer={pricing === "offer"}
+        deliveryBase={deliveryBase(subtotal, standard, pricing === "offer")}
         freePlan={hasFreeDelivery(user.subscriptionTier?.slug)}
         freeThreshold={settings.delivery.freeThreshold}
         addresses={savedAddresses}

@@ -7,7 +7,7 @@ import { useCart } from "@/components/cart-provider";
 import { LinkButton } from "@/components/ui/button";
 import { spring } from "@/lib/motion/tokens";
 import { formatNaira } from "@/lib/format";
-import { quoteDelivery } from "@/lib/pricing";
+import { deliveryBase, quoteDelivery } from "@/lib/pricing";
 import { cutoffLabel, dayName, shortDate } from "@/lib/delivery-labels";
 import type { DeliveryDay } from "@/generated/prisma/enums";
 
@@ -23,7 +23,7 @@ export function useOrderTotals(credit = 0) {
   const subtotal = lines.reduce((s, l) => s + (member ? l.memberPrice : l.standardPrice) * l.quantity, 0);
   const standard = lines.reduce((s, l) => s + l.standardPrice * l.quantity, 0);
   const memberTotal = lines.reduce((s, l) => s + l.memberPrice * l.quantity, 0);
-  const quote = quoteDelivery(subtotal, cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
+  const quote = quoteDelivery(deliveryBase(subtotal, standard, cart.offer), cart.freeDelivery, cart.deliveryFee, cart.freeDeliveryThreshold);
   const fee = lines.length ? quote.fee : 0;
   const creditUsed = Math.min(credit, subtotal + fee);
   return {
@@ -35,6 +35,7 @@ export function useOrderTotals(credit = 0) {
     creditUsed,
     total: subtotal + fee - creditUsed,
     member,
+    offer: cart.offer,
     /** Members: what membership saves on this order. Others: what it would. */
     saving: standard - memberTotal,
   };
@@ -111,7 +112,7 @@ export function OrderSummary({
               : `Pay when you confirm, by card, transfer or USSD. Nothing is charged automatically.${cutoffIso ? ` Confirm by ${cutoffLabel(cutoffIso)}.` : ""}`}
           </p>
 
-          <Savings saving={t.saving} member={t.member} monthSaved={monthSaved} />
+          <Savings saving={t.saving} member={t.member} offer={t.offer} monthSaved={monthSaved} />
         </div>
       </aside>
 
@@ -167,7 +168,8 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /** Said once, on the summary: what membership saves, or would. */
-function Savings({ saving, member, monthSaved }: { saving: number; member: boolean; monthSaved: number }) {
+function Savings({ saving, member, offer, monthSaved }: { saving: number; member: boolean; offer: boolean; monthSaved: number }) {
+  if (offer) return saving > 0 ? <OfferSaving saving={saving} className="mt-3 text-xs" /> : null;
   if (member) {
     if (saving <= 0 && monthSaved <= 0) return null;
     return (
@@ -184,6 +186,19 @@ function Savings({ saving, member, monthSaved }: { saving: number; member: boole
       <Link href="/subscribe" className="font-semibold underline underline-offset-2">
         See membership
       </Link>
+    </p>
+  );
+}
+
+/** The event offer: member prices on this one basket. What comes after is said here, before they order. */
+export function OfferSaving({ saving, className }: { saving: number; className: string }) {
+  return (
+    <p className={`rounded-xl bg-mint-pop/20 px-3 py-2 ${className}`}>
+      <b className="font-semibold">Our gift to you: member prices on this basket.</b> You save {formatNaira(saving)}. It works once; after this basket, member prices come with a{" "}
+      <Link href="/subscribe" className="font-semibold underline underline-offset-2">
+        membership
+      </Link>
+      .
     </p>
   );
 }

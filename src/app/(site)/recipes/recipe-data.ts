@@ -62,21 +62,21 @@ export type RecipeCardView = {
   total: number;
 };
 
-type Viewer = { isSubscriber: boolean; basketProductIds?: Set<string> };
+type Viewer = { memberPrices: boolean; basketProductIds?: Set<string> };
 
 const GOAL_FROM_TAG = new Map(MENU_GOALS.map((g) => [g.starterSlug, g.id]));
 export const MENU_GOAL_LABEL = Object.fromEntries(MENU_GOALS.map((g) => [g.id, g.label])) as Record<MenuGoal, string>;
 
 const toProduct = (
   p: { id: string; slug: string; name: string; imageEmoji: string; cloudinaryPublicId: string | null; memberPrice: number; standardPrice: number; minOrderQty: number; unit: string },
-  isSubscriber: boolean,
+  memberPrices: boolean,
 ): RecipeProduct => ({
   id: p.id,
   slug: p.slug,
   name: p.name,
   imageEmoji: p.imageEmoji,
   cloudinaryPublicId: p.cloudinaryPublicId,
-  price: (isSubscriber ? p.memberPrice : p.standardPrice) * p.minOrderQty,
+  price: (memberPrices ? p.memberPrice : p.standardPrice) * p.minOrderQty,
   minOrderQty: p.minOrderQty,
   unit: p.unit,
 });
@@ -124,7 +124,7 @@ export async function getRecipeView(slug: string, viewer: Viewer): Promise<Recip
     const missing: string[] = [];
     for (const s of menu.basket) {
       const p = bySlug.get(s);
-      if (p) basket.push({ product: toProduct(p, viewer.isSubscriber), amount: detail?.amounts[s] ?? null, have: has(p.id) });
+      if (p) basket.push({ product: toProduct(p, viewer.memberPrices), amount: detail?.amounts[s] ?? null, have: has(p.id) });
       else missing.push(s);
     }
     return {
@@ -169,7 +169,7 @@ export async function getRecipeView(slug: string, viewer: Viewer): Promise<Recip
     basket: recipe.ingredientProductIds
       .map((id) => byId.get(id))
       .filter((p): p is NonNullable<typeof p> => Boolean(p))
-      .map((p) => ({ product: toProduct(p, viewer.isSubscriber), amount: null, have: has(p.id) })),
+      .map((p) => ({ product: toProduct(p, viewer.memberPrices), amount: null, have: has(p.id) })),
     elsewhere: [],
     steps: recipe.instructions.split("\n").map((s) => s.trim()).filter(Boolean),
     tools: [],

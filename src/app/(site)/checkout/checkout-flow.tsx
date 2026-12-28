@@ -38,6 +38,10 @@ export function CheckoutFlow(props: {
   leftOut: string[];
   subtotal: number;
   memberSaving: number;
+  /** Member prices on their one trial basket (the event offer), not a membership. */
+  offer: boolean;
+  /** The order value that counts toward free delivery. */
+  deliveryBase: number;
   freePlan: boolean;
   freeThreshold: number;
   addresses: SavedAddress[];
@@ -75,7 +79,7 @@ export function CheckoutFlow(props: {
   const draftZone = props.zones.find((z) => z.id === draft.zoneId) ?? null;
   const when = adding ? (draftZone ? { dateIso: draftZone.dateIso, cutoffIso: draftZone.cutoffIso } : null) : picked?.dateIso && picked.cutoffIso ? { dateIso: picked.dateIso, cutoffIso: picked.cutoffIso } : null;
   const areaFee = adding ? draftZone?.fee : picked?.zone.fee;
-  const quote = quoteDelivery(props.subtotal, props.freePlan, areaFee ?? 0, props.freeThreshold);
+  const quote = quoteDelivery(props.deliveryBase, props.freePlan, areaFee ?? 0, props.freeThreshold);
   const creditUsed = useCredit ? Math.min(props.credit, props.subtotal + quote.fee) : 0;
   const total = props.subtotal + quote.fee - creditUsed;
 
@@ -303,7 +307,11 @@ export function CheckoutFlow(props: {
             <dt className="font-semibold">Total</dt>
             <dd className="text-xl font-semibold">{formatNaira(total)}</dd>
           </div>
-          {props.memberSaving > 0 && <p className="text-xs text-muted">Membership saves you {formatNaira(props.memberSaving)} on this order.</p>}
+          {props.memberSaving > 0 && (
+            <p className="text-xs text-muted">
+              {props.offer ? `Member prices on this basket, this once: you save ${formatNaira(props.memberSaving)}.` : `Membership saves you ${formatNaira(props.memberSaving)} on this order.`}
+            </p>
+          )}
         </dl>
       </Section>
 

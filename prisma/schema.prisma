@@ -214,6 +214,10 @@ model User {
   // This flips permanently on creation; it never resets, even if that basket
   // is later deleted.
   hasCreatedFreeTrialBasket Boolean                  @default(false)
+  // Given to the people who signed up at our event (27 Dec 2026): their one
+  // trial basket is at member prices. Set only by grant-event-offer.ts. It's
+  // spent by their first order that counts; see memberPricing in basket-rules.
+  memberPriceTrialAt        DateTime?
   // Member-only: when on, a new week's meal plan is seeded by cloning the
   // previous week's timetable instead of fresh recipe suggestions. Off by
   // default, and meaningless for a non-subscriber, who has no weekly plan.

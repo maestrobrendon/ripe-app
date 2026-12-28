@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import {
   matchCoachAnswer,
   productSearchTerms,
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   const user = await getCurrentUser();
-  const isSubscriber = Boolean(user?.subscriptionTierId);
+  const isSubscriber = (await memberPricing(user)) !== null;
 
   // A named product is a high-confidence hit, so the catalogue is checked
   // before the topic list: "how much is mango" is about mangoes, not pricing.

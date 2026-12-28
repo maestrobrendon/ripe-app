@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { memberPricing } from "@/lib/basket-rules";
 import { formatNaira } from "@/lib/format";
 import { OFFERED, toCardData } from "@/lib/product";
 import { ProductCard } from "@/components/product-card";
@@ -52,7 +53,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     prisma.subscriptionTier.findFirst({ orderBy: { monthlyFee: "asc" }, select: { monthlyFee: true } }),
     getCurrentUser(),
   ]);
-  const isSubscriber = Boolean(user?.subscriptionTierId);
+  // Members, and someone with the event offer: they already pay member prices.
+  const isSubscriber = (await memberPricing(user)) !== null;
 
   // The honest headline number: the average member discount across what we sell.
   const discounted = everything.filter((p) => p.memberPrice < p.standardPrice);

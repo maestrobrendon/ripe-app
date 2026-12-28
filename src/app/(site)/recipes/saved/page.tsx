@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import { getOrCreateActiveDelivery, isMember } from "@/lib/order-container";
+import { getOrCreateActiveDelivery } from "@/lib/order-container";
+import { memberPricing } from "@/lib/basket-rules";
 import { toMenuRecipe } from "@/lib/menu";
 import { buyableFor, fitRecipe } from "@/lib/recipe-fit";
 import { basketName } from "@/lib/delivery-labels";
@@ -31,7 +32,7 @@ export default async function SavedRecipesPage() {
     prisma.basketItem.findMany({ where: { basketId: basket.id }, select: { product: { select: { slug: true } } } }),
   ]);
   const inBasket = new Set(items.map((i) => i.product.slug));
-  const member = isMember(user);
+  const member = (await memberPricing(user)) !== null;
   const cards = recipes.map((r) => fitRecipe(r, inBasket, buyable, member));
 
   return (

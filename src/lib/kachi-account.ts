@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import type { CurrentUser } from "@/lib/session";
 import type { DeliveryDay } from "@/generated/prisma/enums";
 import type { KachiAccountChange, KachiCard } from "@/lib/kachi-types";
-import { isMember } from "@/lib/order-container";
+import { memberPricing } from "@/lib/basket-rules";
 import { cutoffLabel, dayName, DELIVERY_WINDOW, longDate, WEEK_DAYS } from "@/lib/delivery-labels";
 import { ISSUE_KINDS, type IssueKind } from "@/lib/order-copy";
 import { renameDelivery, setDeliveryDay, setRepeating, skipDate } from "@/app/(site)/basket/actions";
@@ -34,15 +34,17 @@ export const ACCOUNT_RULES = `Their basket and orders:
 type Scope = Awaited<ReturnType<typeof deliveryScope>>;
 
 /** What Kachi needs to know about the basket she's working on, beyond its items. Per customer. */
-export function accountContext(user: CurrentUser, s: Scope) {
+export async function accountContext(user: CurrentUser, s: Scope) {
   const { delivery, zone, cycle } = s;
+  const pricing = await memberPricing(user);
   const days = zone ? WEEK_DAYS.filter((d) => zone.deliveryDays.includes(d)).map(dayName) : [];
   return [
     `This basket comes on ${dayName(cycle.day)}${delivery.isStanding ? ", every week" : ", but it's paused (not repeating)"}.${delivery.name ? ` It's named "${delivery.name}".` : ""}`,
     cycle.date && cycle.cutoff ? `Next delivery: ${longDate(cycle.date)}, ${DELIVERY_WINDOW}. It can be changed or skipped until ${cutoffLabel(cycle.cutoff)}.` : "No next delivery date yet (no delivery address on the account).",
     cycle.skippedDate ? `They've skipped ${longDate(cycle.skippedDate)}.` : null,
     days.length ? `Their area gets deliveries on: ${days.join(", ")}.` : null,
-    isMember(user) ? "They're a member." : "They're not a member, so this basket doesn't repeat by itself.",
+    pricing === "member" ? "They're a member." : "They're not a member, so this basket doesn't repeat by itself.",
+    pricing === "offer" ? "As a gift from our event, their one trial basket is at member prices. It works once: after this basket, member prices need a membership." : null,
   ]
     .filter(Boolean)
     .join("\n");

@@ -3,10 +3,10 @@ import { creditBalance } from "@/lib/credit";
 import { paystackReady } from "@/lib/paystack";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import { isMember, ownedDelivery, priceFor } from "@/lib/order-container";
+import { ownedDelivery, priceFor } from "@/lib/order-container";
 import { getDeliveryCycle, zoneForUser } from "@/lib/delivery";
-import { confirmRight } from "@/lib/basket-rules";
-import { hasFreeDelivery, quoteDelivery } from "@/lib/pricing";
+import { confirmRight, memberPricing } from "@/lib/basket-rules";
+import { deliveryBase, hasFreeDelivery, quoteDelivery } from "@/lib/pricing";
 import { getSiteSettings } from "@/lib/site-settings";
 import { transferReady } from "@/lib/site-settings-schema";
 import { isBuyable } from "@/lib/product";
@@ -37,13 +37,15 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
   if (!cycle.date || !cycle.cutoff) redirect("/basket");
 
   const items = await prisma.basketItem.findMany({ where: { basketId: basket.id }, include: { product: true }, orderBy: { product: { name: "asc" } } });
-  const member = isMember(user);
+  const pricing = await memberPricing(user);
+  const member = pricing !== null;
   const lines = items.filter((i) => isBuyable(i.product));
   if (!lines.length) redirect("/basket");
 
   const subtotal = lines.reduce((s, i) => s + priceFor(i.product, member) * i.quantity, 0);
   // The area's fee (by distance from the depot when Logistics prices that way); the address comes after paying.
-  const fee = quoteDelivery(subtotal, hasFreeDelivery(user.subscriptionTier?.slug), zoneFee(zone, await getLogistics()), settings.delivery.freeThreshold).fee;
+  const standard = lines.reduce((s, i) => s + i.product.standardPrice * i.quantity, 0);
+  const fee = quoteDelivery(deliveryBase(subtotal, standard, pricing === "offer"), hasFreeDelivery(user.subscriptionTier?.slug), zoneFee(zone, await getLogistics()), settings.delivery.freeThreshold).fee;
   const transfer = transferReady(settings.transfer) ? settings.transfer : null;
   // A gift or a reward they already have comes off this first basket.
   const credit = Math.min(await creditBalance(user.id), subtotal + fee);

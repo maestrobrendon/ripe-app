@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import { hasFreeDelivery, quoteDelivery } from "@/lib/pricing";
+import { deliveryBase, hasFreeDelivery, quoteDelivery } from "@/lib/pricing";
 import { getSiteSettings } from "@/lib/site-settings";
 import { transferReady } from "@/lib/site-settings-schema";
 import { paystackReady } from "@/lib/paystack";
@@ -16,7 +16,7 @@ import { isMember, ownedDelivery, priceFor, rememberActiveDelivery } from "@/lib
 import { getDeliveryCycle } from "@/lib/delivery";
 import { ADDRESS_SELECT, addressLine, saveAddress, type AddressInput } from "@/lib/addresses";
 import { creditBalance } from "@/lib/credit";
-import { confirmRight } from "@/lib/basket-rules";
+import { confirmRight, memberPricing, trialUsed } from "@/lib/basket-rules";
 import { addressFee, getLogistics } from "@/lib/delivery-logistics";
 import { sendOrderConfirmation } from "@/lib/customer-emails";
 import { notify } from "@/lib/notify";
@@ -45,6 +45,7 @@ export type CheckoutResult = { ok: false; error: string; addressId?: string };
 
 // "Pay online" becomes "Paid online (card ending 4081)" once Paystack confirms it (src/lib/payments.ts).
 const PAYMENT_LABEL: Record<PaymentChoice, string> = { TRANSFER: "Bank transfer", ONLINE: "Pay online" };
+const TRIAL_USED = "Your trial basket has been used. Become a member to keep your baskets coming every week.";
 const LIVE = { notIn: ["CANCELLED", "REFUNDED"] as ("CANCELLED" | "REFUNDED")[] };
 
 /**
@@ -60,7 +61,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   const basket = await ownedDelivery(user.id, input.basketId);
   if (!basket) return { ok: false, error: "We couldn't find that basket. Go back to Home and try again." };
   // A free account confirms one trial basket; after that, baskets are for members.
-  if (!(await confirmRight(user)).ok) return { ok: false, error: "Your trial basket has been used. Become a member to keep your baskets coming every week." };
+  if (!(await confirmRight(user)).ok) return { ok: false, error: TRIAL_USED };
 
   /* Contact */
   const name = input.name.trim().slice(0, 120);
@@ -90,13 +91,15 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   const lines = items.filter((i) => isBuyable(i.product));
   if (!lines.length) return { ok: false, error: "Nothing in this order is in stock this week. Add something else from the shop.", addressId: address.id };
 
-  const member = isMember(user);
-  const snapshot = lines.map((i) => ({ productId: i.productId, name: i.product.name, unit: i.product.unit, quantity: i.quantity, unitPrice: priceFor(i.product, member) }));
+  // Member prices for members, and once for someone with the event offer.
+  const pricing = await memberPricing(user);
+  const snapshot = lines.map((i) => ({ productId: i.productId, name: i.product.name, unit: i.product.unit, quantity: i.quantity, unitPrice: priceFor(i.product, pricing !== null) }));
   const subtotal = snapshot.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   const settings = await getSiteSettings();
   // By distance when Logistics prices that way (the address's own pin, else its area), else the area's flat fee.
   const areaFee = addressFee(address, address.zone, await getLogistics());
-  const fee = quoteDelivery(subtotal, hasFreeDelivery(user.subscriptionTier?.slug), areaFee, settings.delivery.freeThreshold).fee;
+  const standard = lines.reduce((s, i) => s + i.product.standardPrice * i.quantity, 0);
+  const fee = quoteDelivery(deliveryBase(subtotal, standard, pricing === "offer"), hasFreeDelivery(user.subscriptionTier?.slug), areaFee, settings.delivery.freeThreshold).fee;
   const creditApplied = input.useCredit ? Math.min(await creditBalance(user.id), subtotal + fee) : 0;
   const total = subtotal + fee - creditApplied;
 
@@ -107,6 +110,12 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
 
   /* One order per delivery per date */
   const order = await prisma.$transaction(async (tx) => {
+    // One trial basket, whatever is tapped twice or open in two tabs: a free
+    // account's orders are placed one at a time, and the trial is checked again.
+    if (!isMember(user)) {
+      await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${user.id} FOR UPDATE`;
+      if (await trialUsed(user.id, tx)) return "trial-used" as const;
+    }
     const clash = await tx.order.findFirst({ where: { basketId: basket.id, deliveryDate: cycle.date!, status: LIVE }, select: { id: true } });
     if (clash) return null;
     return tx.order.create({
@@ -144,13 +153,14 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
             kind: "STATUS",
             toStatus: "RECEIVED",
             actorName: "Customer",
-            note: `Order placed · ${PAYMENT_LABEL[payment]}${payment === "TRANSFER" && input.reference ? ` · customer says they've sent it with reference ${input.reference.replace(/[^A-Z0-9-]/gi, "").slice(0, 20)}` : ""}`,
+            note: `Order placed · ${PAYMENT_LABEL[payment]}${pricing === "offer" ? " · trial basket at member prices (event offer)" : ""}${payment === "TRANSFER" && input.reference ? ` · customer says they've sent it with reference ${input.reference.replace(/[^A-Z0-9-]/gi, "").slice(0, 20)}` : ""}`,
           },
         },
         items: { create: snapshot.map((s) => ({ productId: s.productId, quantity: s.quantity, unitPrice: s.unitPrice })) },
       },
     });
   });
+  if (order === "trial-used") return { ok: false, error: TRIAL_USED, addressId: address.id };
   if (!order) return { ok: false, error: "You've already confirmed this basket for that day. It's on Home.", addressId: address.id };
 
   /* Tidy up around it */

@@ -32,9 +32,30 @@ const LIVE: OrderStatus[] = ["RECEIVED", "CONFIRMED", "PICKING", "PACKED", "OUT_
  * cancelled. One that was never paid before its day passed didn't go out,
  * so it doesn't count.
  */
-export async function trialUsed(userId: string) {
-  const missed = { status: "RECEIVED" as const, paidAt: null, deliveryDate: { lt: lagosDate(new Date()) } };
-  return (await prisma.order.count({ where: { userId, status: { in: LIVE }, NOT: missed } })) > 0;
+export async function trialUsed(userId: string, db: Pick<typeof prisma, "order"> = prisma) {
+  return (await db.order.count({ where: { userId, ...countsAsOrdered() } })) > 0;
+}
+
+const countsAsOrdered = () => ({
+  status: { in: LIVE },
+  NOT: { status: "RECEIVED" as const, paidAt: null, deliveryDate: { lt: lagosDate(new Date()) } },
+});
+
+/**
+ * Whether this customer pays member prices now, and why: a membership, or the
+ * event offer (User.memberPriceTrialAt), which covers their one trial basket
+ * and nothing else. The offer gives the prices only: it's not a membership.
+ *
+ * It's spent by the same order that uses the trial, so ordering and spending
+ * it can't disagree, and an order that's cancelled or lapses unpaid gives it
+ * back. A basket that was delivered has spent it for good, even if refunded.
+ */
+export async function memberPricing(user: { id: string; subscriptionTierId: string | null; memberPriceTrialAt: Date | null } | null | undefined): Promise<"member" | "offer" | null> {
+  if (!user) return null;
+  if (isMember(user)) return "member";
+  if (!user.memberPriceTrialAt) return null;
+  const spent = await prisma.order.count({ where: { userId: user.id, OR: [countsAsOrdered(), { deliveredAt: { not: null } }] } });
+  return spent > 0 ? null : "offer";
 }
 
 export type ConfirmRight = { ok: true; trial: boolean } | { ok: false; reason: "trial-used" };

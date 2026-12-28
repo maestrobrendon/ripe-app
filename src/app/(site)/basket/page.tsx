@@ -6,7 +6,7 @@ import { basketLimitFor } from "@/lib/basket";
 import { getDeliveryCycle, liveOrdersFor, zoneForUser } from "@/lib/delivery";
 import { cutoffFor, lagosDate, nextDeliveryDate } from "@/lib/delivery-dates";
 import { basketLabels, dayName, deliveryName, orderRef } from "@/lib/delivery-labels";
-import { basketCycle, confirmRight } from "@/lib/basket-rules";
+import { basketCycle, confirmRight, memberPricing } from "@/lib/basket-rules";
 import { customerStatusLabel } from "@/lib/order-status";
 import { awaitingPayment } from "@/lib/order-copy";
 import { creditBalance } from "@/lib/credit";
@@ -41,7 +41,9 @@ export default async function HomePage() {
   if (!user) redirect("/login?next=/basket");
 
   const member = isMember(user);
-  const [delivery, zone, right] = await Promise.all([getOrCreateActiveDelivery(user), zoneForUser(user.id), confirmRight(user)]);
+  const [delivery, zone, right, pricing] = await Promise.all([getOrCreateActiveDelivery(user), zoneForUser(user.id), confirmRight(user), memberPricing(user)]);
+  // Also true once for someone with the event offer, who isn't a member.
+  const memberPrices = pricing !== null;
 
   const [deliveries, cycle, liveRows, items, lastOrder, credit, menu, monthOrders, ordered] = await Promise.all([
     prisma.basket.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, deliveryDay: true, oneOff: true, _count: { select: { items: true } } } }),
@@ -112,7 +114,7 @@ export default async function HomePage() {
     });
     const price = (id: string) => {
       const p = byId.get(id)!;
-      return member ? p.memberPrice : p.standardPrice;
+      return memberPrices ? p.memberPrice : p.standardPrice;
     };
     draft = {
       id: draftRow.id,
@@ -176,7 +178,7 @@ export default async function HomePage() {
   // Recipes for their goal first; for busy weeks, only quick ones when there are enough.
   const pool = menu.filter((r) => r.image);
   const quick = layout.maxMinutes ? pool.filter((r) => r.minutes > 0 && r.minutes <= layout.maxMinutes!) : [];
-  const scored = (quick.length >= 2 ? quick : pool).map((r) => ({ goal: r.goal, fit: fitRecipe(r, inOrderSlugs, buyable, member) }));
+  const scored = (quick.length >= 2 ? quick : pool).map((r) => ({ goal: r.goal, fit: fitRecipe(r, inOrderSlugs, buyable, memberPrices) }));
   const forGoal = (x: { goal: string }) => (goal && x.goal === goal.id ? 1 : 0);
   const withOverlap = scored.filter((x) => x.fit.have > 0).sort((a, b) => forGoal(b) - forGoal(a) || b.fit.have - a.fit.have || a.fit.need - b.fit.need);
   const goalFirst = [...scored].sort((a, b) => forGoal(b) - forGoal(a));
