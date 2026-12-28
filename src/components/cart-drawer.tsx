@@ -72,7 +72,7 @@ export function CartDrawer() {
                             publicId={item.cloudinaryPublicId}
                             alt={item.name}
                             emoji={item.imageEmoji}
-                            className="h-12 w-12 shrink-0"
+                            className={`h-12 w-12 shrink-0 ${item.soldOut ? "opacity-50" : ""}`}
                             rounded="rounded-lg"
                             emojiClassName="text-xl"
                             sizes="48px"
@@ -80,18 +80,24 @@ export function CartDrawer() {
                           <div className="flex-1">
                             <p className="text-sm font-medium">{item.name}</p>
                             <p className="text-xs text-muted">
-                              {item.unit} · {formatNaira(price)}
+                              {item.soldOut ? "Sold out right now. Not in your total." : `${item.unit} · ${formatNaira(price)}`}
                             </p>
                           </div>
-                          <QuantityStepper
-                            variant="inline"
-                            quantity={item.quantity}
-                            min={item.minOrderQty}
-                            step={item.stepQty}
-                            label={item.name}
-                            alwaysStepper
-                            onChange={(next) => cart.setQuantity(toAddable(item), next)}
-                          />
+                          {item.soldOut ? (
+                            <button type="button" className="tap-target text-sm font-medium underline" onClick={() => cart.setQuantity(toAddable(item), 0)} aria-label={`Remove ${item.name}`}>
+                              Remove
+                            </button>
+                          ) : (
+                            <QuantityStepper
+                              variant="inline"
+                              quantity={item.quantity}
+                              min={item.minOrderQty}
+                              step={item.stepQty}
+                              label={item.name}
+                              alwaysStepper
+                              onChange={(next) => cart.setQuantity(toAddable(item), next)}
+                            />
+                          )}
                         </motion.li>
                       );
                     })}

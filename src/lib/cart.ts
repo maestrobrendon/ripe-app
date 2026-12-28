@@ -1,6 +1,6 @@
 import "server-only";
 import { isOffered, isBuyable, snapQuantity } from "@/lib/product";
-import { BASE_DELIVERY_FEE, hasFreeDelivery } from "@/lib/pricing";
+import { BASE_DELIVERY_FEE, cartTotals, hasFreeDelivery } from "@/lib/pricing";
 import { getSiteSettings } from "@/lib/site-settings";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
@@ -107,15 +107,9 @@ function buildView(items: { quantity: number; product: import("@/generated/prism
     soldOut: !isBuyable(i.product),
     limited: i.product.availability === "LIMITED",
   }));
-  const standardSubtotal = lines.reduce((s, l) => s + l.standardPrice * l.quantity, 0);
-  const memberSubtotal = lines.reduce((s, l) => s + l.memberPrice * l.quantity, 0);
   return {
     items: lines,
-    subtotal: who.isSubscriber ? memberSubtotal : standardSubtotal,
-    standardSubtotal,
-    memberSubtotal,
-    savingsIfMember: standardSubtotal - memberSubtotal,
-    itemCount: lines.reduce((s, l) => s + l.quantity, 0),
+    ...cartTotals(lines, who.isSubscriber),
     ...who,
     ...container,
   };

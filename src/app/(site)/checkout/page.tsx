@@ -38,8 +38,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
 
   if (!user) {
     const cart = await readCart();
-    if (cart.items.length === 0) redirect("/cart");
     const lines = cart.items.filter((l) => !l.soldOut);
+    if (lines.length === 0) redirect("/cart");
     return (
       <div className="min-h-[calc(100svh-3.5rem)] bg-grouped">
         <div className="mx-auto max-w-md px-4 pt-10 pb-16 sm:px-6">

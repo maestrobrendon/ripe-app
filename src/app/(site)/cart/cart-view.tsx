@@ -59,35 +59,43 @@ export function CartView() {
                     publicId={item.cloudinaryPublicId}
                     alt={item.name}
                     emoji={item.imageEmoji}
-                    className="h-14 w-14 shrink-0"
+                    className={`h-14 w-14 shrink-0 ${item.soldOut ? "opacity-50" : ""}`}
                     rounded="rounded-xl"
                     emojiClassName="text-2xl"
                     sizes="56px"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{item.name}</p>
-                    <p className="text-sm text-muted">{item.unit} · {formatNaira(price)}</p>
+                    <p className="text-sm text-muted">{item.soldOut ? "Sold out right now. Not in your total." : `${item.unit} · ${formatNaira(price)}`}</p>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      className="tap-target flex h-8 w-8 items-center justify-center rounded-full border border-border"
-                      onClick={() => cart.setQuantity(addable, item.quantity - item.stepQty)}
-                      aria-label={`Reduce ${item.name}`}
-                    >
-                      <Icon name="minus" size={16} />
+                  {item.soldOut ? (
+                    <button type="button" className="tap-target text-sm font-medium underline" onClick={() => cart.setQuantity(addable, 0)} aria-label={`Remove ${item.name}`}>
+                      Remove
                     </button>
-                    <span className="w-6 text-center text-sm">{item.quantity}</span>
-                    <button
-                      className="tap-target flex h-8 w-8 items-center justify-center rounded-full border border-border"
-                      onClick={() => cart.setQuantity(addable, item.quantity + item.stepQty)}
-                      aria-label={`Add ${item.name}`}
-                    >
-                      <Icon name="plus" size={16} />
-                    </button>
-                  </div>
-                  <p className="ml-auto w-20 shrink-0 text-right text-sm font-medium sm:ml-0">
-                    {formatNaira(price * item.quantity)}
-                  </p>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-1">
+                        <button
+                          className="tap-target flex h-8 w-8 items-center justify-center rounded-full border border-border"
+                          onClick={() => cart.setQuantity(addable, item.quantity - item.stepQty)}
+                          aria-label={`Reduce ${item.name}`}
+                        >
+                          <Icon name="minus" size={16} />
+                        </button>
+                        <span className="w-6 text-center text-sm">{item.quantity}</span>
+                        <button
+                          className="tap-target flex h-8 w-8 items-center justify-center rounded-full border border-border"
+                          onClick={() => cart.setQuantity(addable, item.quantity + item.stepQty)}
+                          aria-label={`Add ${item.name}`}
+                        >
+                          <Icon name="plus" size={16} />
+                        </button>
+                      </div>
+                      <p className="ml-auto w-20 shrink-0 text-right text-sm font-medium sm:ml-0">
+                        {formatNaira(price * item.quantity)}
+                      </p>
+                    </>
+                  )}
                 </li>
               );
             })}
@@ -115,10 +123,10 @@ export function CartView() {
             )}
 
             <Link
-              href="/checkout"
+              href={cart.itemCount > 0 ? "/checkout" : "/shop"}
               className="mt-4 block rounded-full bg-carbon px-6 py-3 text-center text-sm font-medium text-white hover:bg-carbon/85"
             >
-              Continue to checkout
+              {cart.itemCount > 0 ? "Continue to checkout" : "Find something in stock"}
             </Link>
             {signedIn ? (
               <button

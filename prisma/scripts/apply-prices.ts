@@ -89,6 +89,9 @@ const PRICES: Price[] = [
 /** Priced by the pair, so one tap adds one pair. They used to start at two. */
 const FROM_ONE_PAIR = ["apple", "green-apple", "orange", "tangerine", "lime", "corn"];
 
+/** Priced each, bought in twos (2, 4, 6) or threes (3, 6, 9). */
+const IN_STEPS: Record<string, number> = { cucumber: 2, pear: 2, mango: 3 };
+
 async function main() {
   const { prisma } = await import("@/lib/prisma");
   console.log(`${dry ? "Dry run on" : "Applying prices to"} ${prod ? "PRODUCTION" : "development"}.`);
@@ -98,6 +101,13 @@ async function main() {
     if (!p || (p.minOrderQty === 1 && p.stepQty === 1)) continue;
     console.log(`  ${slug}: sold from ${p.minOrderQty} pairs → from 1 pair`);
     if (!dry) await prisma.product.update({ where: { id: p.id }, data: { minOrderQty: 1, stepQty: 1, version: { increment: 1 } } });
+  }
+
+  for (const [slug, n] of Object.entries(IN_STEPS)) {
+    const p = await prisma.product.findUnique({ where: { slug }, select: { id: true, minOrderQty: true, stepQty: true } });
+    if (!p || (p.minOrderQty === n && p.stepQty === n)) continue;
+    console.log(`  ${slug}: from ${p.minOrderQty} in steps of ${p.stepQty} → from ${n} in steps of ${n}`);
+    if (!dry) await prisma.product.update({ where: { id: p.id }, data: { minOrderQty: n, stepQty: n, version: { increment: 1 } } });
   }
 
   for (const p of PRICES) {

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { spring } from "@/lib/motion/tokens";
 import { haptic } from "@/lib/haptics";
 import { track } from "@/lib/analytics";
+import { cartTotals } from "@/lib/pricing";
 import { ProductImage } from "@/components/product-image";
 import { Icon } from "@/components/ui/icon";
 
@@ -106,17 +107,7 @@ type CartContextValue = CartSnapshot & {
 const CartContext = createContext<CartContextValue | null>(null);
 
 function recompute(items: CartLine[], base: CartSnapshot): CartSnapshot {
-  const standardSubtotal = items.reduce((s, l) => s + l.standardPrice * l.quantity, 0);
-  const memberSubtotal = items.reduce((s, l) => s + l.memberPrice * l.quantity, 0);
-  return {
-    ...base,
-    items,
-    standardSubtotal,
-    memberSubtotal,
-    subtotal: base.isSubscriber ? memberSubtotal : standardSubtotal,
-    savingsIfMember: standardSubtotal - memberSubtotal,
-    itemCount: items.reduce((s, l) => s + l.quantity, 0),
-  };
+  return { ...base, items, ...cartTotals(items, base.isSubscriber) };
 }
 
 export function CartProvider({ children, initial }: { children: React.ReactNode; initial: CartSnapshot }) {
@@ -145,7 +136,7 @@ export function CartProvider({ children, initial }: { children: React.ReactNode;
 
   // The server is the truth: whenever the page is re-rendered on the server
   // (a refresh after Kachi, a recipe or Home changed the order), take its view.
-  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity]), initial.isSubscriber, initial.offer, initial.deliveryFee, initial.areaKnown]);
+  const initialKey = JSON.stringify([initial.deliveryId, initial.items.map((i) => [i.productId, i.quantity, i.soldOut]), initial.isSubscriber, initial.offer, initial.deliveryFee, initial.areaKnown]);
   const lastKey = useRef(initialKey);
   useEffect(() => {
     if (initialKey === lastKey.current) return;

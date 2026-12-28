@@ -51,3 +51,20 @@ export function quoteDelivery(
     toFreeDelivery: Math.max(0, threshold - subtotal),
   };
 }
+
+/**
+ * What a cart comes to. A sold-out line stays on show so it can be removed or
+ * wait for its return, but it isn't in the order, so it isn't in the money.
+ */
+export function cartTotals(lines: { quantity: number; memberPrice: number; standardPrice: number; soldOut?: boolean }[], isSubscriber: boolean) {
+  const buying = lines.filter((l) => !l.soldOut);
+  const standardSubtotal = buying.reduce((s, l) => s + l.standardPrice * l.quantity, 0);
+  const memberSubtotal = buying.reduce((s, l) => s + l.memberPrice * l.quantity, 0);
+  return {
+    subtotal: isSubscriber ? memberSubtotal : standardSubtotal,
+    standardSubtotal,
+    memberSubtotal,
+    savingsIfMember: standardSubtotal - memberSubtotal,
+    itemCount: buying.reduce((s, l) => s + l.quantity, 0),
+  };
+}
