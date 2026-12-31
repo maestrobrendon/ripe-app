@@ -36,7 +36,8 @@ export async function alertTeam(subject: string, content: EmailContent): Promise
   ]);
   const to = [...new Set([...owners.map((o) => o.email), inbox].map((e) => e.trim().toLowerCase()).filter(Boolean))];
   // An order placed while testing must never look like one to go and buy for.
-  const live = process.env.VERCEL_ENV === "production";
+  // The live admin is the only one on a real address; a local one is http://admin.localhost.
+  const live = adminOrigin().startsWith("https://");
   const body = renderEmail({ staff: true, help: "You're getting this because you look after orders at Basket.", ...content });
   await sendEmail({ to, subject: `${live ? "" : "[Test] "}${subject}`, ...body });
 }

@@ -74,7 +74,6 @@ const team = () => h.sent.filter((m) => Array.isArray(m.to));
 beforeEach(() => {
   process.env.ADMIN_HOST = "admin.example.com";
   process.env.APP_ORIGIN = "https://shop.example.com";
-  process.env.VERCEL_ENV = "production";
   Object.assign(h, { sent: [], emailFails: false, ownersFail: false, orderPaidAlready: false, orderStatus: "RECEIVED" });
   h.payment = { id: "p", kind: "ORDER", status: "PENDING", amount: 8400, orderId: order.id, userId: "u", order, tier: null, gift: null, user: { name: "Ada Obi", email: "ada@example.com", phone: null } };
   h.tx = { status: "success", currency: "NGN", amount: 8400, channel: "card", cardLast4: "4081", id: 1, paidAt: new Date() };
@@ -110,7 +109,7 @@ describe("a new order", () => {
   });
 
   it("is marked as a test anywhere but the live site", async () => {
-    delete process.env.VERCEL_ENV;
+    process.env.ADMIN_HOST = "admin.localhost:3000";
     await alertOrderPlaced(placed);
     expect(h.sent[0].subject).toMatch(/^\[Test\] /);
   });
