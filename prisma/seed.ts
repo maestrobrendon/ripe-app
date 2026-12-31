@@ -430,9 +430,9 @@ const products: SeedProduct[] = [
     storageTips: "Refrigerate and use within four to five days. Keep away from tomatoes and bananas.",
   }),
   P({
-    slug: "plantain", name: "Plantain", category: "VEGETABLE", unit: "per piece", orderUnit: "PIECE", minOrderQty: 3, stepQty: 1,
-    memberPrice: 280, standardPrice: 380, source: "Trusted local farmers", imageEmoji: "🍌",
-    description: "Plantain, delivered at the stage you choose.",
+    slug: "plantain", name: "Plantain", category: "VEGETABLE", unit: "per bunch", orderUnit: "PIECE", minOrderQty: 1, stepQty: 1,
+    memberPrice: 5500, standardPrice: 6000, source: "Trusted local farmers", imageEmoji: "🍌",
+    description: "A full bunch of plantain, delivered at the stage you choose.",
     educationCopy: "Green plantain is for boiling and frying firm, yellow-black is for sweet dodo. Tell us in the notes which you prefer.",
     benefitsCopy: "Complex carbohydrate, potassium and fibre. A filling staple across the day.",
     storageTips: "Ripen at room temperature. Slow it down in the fridge once it reaches the ripeness you want.",

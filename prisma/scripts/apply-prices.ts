@@ -44,6 +44,8 @@ type Price = {
   name?: string;
   /** Sold by the pack of this many, where it was sold by weight before. */
   packOf?: number;
+  /** Sold by the bunch, where it was sold by the piece before. Lines people saved become one bunch. */
+  byBunch?: true;
 };
 
 const PRICES: Price[] = [
@@ -84,6 +86,16 @@ const PRICES: Price[] = [
   { slug: "orange", size: "pair", memberPrice: 400, standardPrice: 500 },
   // Sold at market by the plate of 5 at ₦1,000, plus ₦100. It was per kg, which nobody could weigh against a plate.
   { slug: "onion", size: "pack of 5", memberPrice: 1100, standardPrice: 1500, costPrice: 1000, packOf: 5, description: "Firm, dry onions. 5 in a pack." },
+  // Both prices set by the founder, 31 Dec 2026. It was ₦280 a piece, from 3 pieces.
+  {
+    slug: "plantain",
+    size: "one bunch",
+    memberPrice: 5500,
+    standardPrice: 6000,
+    byBunch: true,
+    description: "A full bunch of plantain, delivered at the stage you choose.",
+    blurb: "A full bunch of plantain, delivered at the stage you choose. Green plantain is for boiling and frying firm, yellow-black is for sweet dodo. Tell us in the notes which you prefer.",
+  },
 ];
 
 /** Priced by the pair, so one tap adds one pair. They used to start at two. */
@@ -156,22 +168,33 @@ async function main() {
     }
     const fields = ["memberPrice", "standardPrice", "costPrice"] as const;
     const changes = fields.filter((f) => p[f] !== undefined && before[f] !== p[f]);
-    const line = [...fields.map((f) => `${f} ${before[f] ?? "—"} → ${p[f] ?? "unchanged"}`), ...(p.packOf ? [`${before.unit} → per pack of ${p.packOf}`] : [])].join(", ");
+    const line = [...fields.map((f) => `${f} ${before[f] ?? "—"} → ${p[f] ?? "unchanged"}`), ...(p.packOf ? [`${before.unit} → per pack of ${p.packOf}`] : []), ...(p.byBunch ? [`${before.unit} → per bunch`] : [])].join(", ");
     const newPack = p.packOf !== undefined && before.setSize !== p.packOf;
+    const newBunch = p.byBunch === true && before.unit !== "per bunch";
     const newWords = (p.description !== undefined && p.description !== before.description) || (p.blurb !== undefined && p.blurb !== before.blurb);
-    if (!changes.length && !newWords && !newPack) {
+    if (!changes.length && !newWords && !newPack && !newBunch) {
       console.log(`  ${p.slug} (${p.size}): already set`);
       continue;
     }
     console.log(`  ${p.slug} (${p.size}): ${line}`);
+    if (newBunch) {
+      const saved = await prisma.basketItem.count({ where: { productId: before.id } });
+      const inCarts = await prisma.cartItem.count({ where: { productId: before.id } });
+      console.log(`    ${saved} saved basket lines and ${inCarts} cart lines → 1 bunch each`);
+    }
     if (dry) continue;
 
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.product.updateMany({
         where: { id: before.id, version: before.version },
-        data: { memberPrice: p.memberPrice, standardPrice: p.standardPrice, costPrice: p.costPrice, ...(newWords ? { description: p.description, blurb: p.blurb } : {}), ...(newPack ? { unit: `per pack of ${p.packOf}`, orderUnit: "PIECE" as const, soldAs: "SET" as const, setSize: p.packOf, referenceWeightG: null } : {}), version: { increment: 1 } },
+        data: { memberPrice: p.memberPrice, standardPrice: p.standardPrice, costPrice: p.costPrice, ...(newWords ? { description: p.description, blurb: p.blurb } : {}), ...(newPack ? { unit: `per pack of ${p.packOf}`, orderUnit: "PIECE" as const, soldAs: "SET" as const, setSize: p.packOf, referenceWeightG: null } : {}), ...(newBunch ? { unit: "per bunch", orderUnit: "PIECE" as const, soldAs: "SINGLE" as const, minOrderQty: 1, stepQty: 1 } : {}), version: { increment: 1 } },
       });
       if (!count) throw new Error(`${p.slug} changed while this ran. Run it again.`);
+      // Three pieces must not turn into three bunches.
+      if (newBunch) {
+        await tx.basketItem.updateMany({ where: { productId: before.id }, data: { quantity: 1 } });
+        await tx.cartItem.updateMany({ where: { productId: before.id }, data: { quantity: 1 } });
+      }
       await tx.priceChange.createMany({
         data: changes.map((f) => ({ productId: before.id, field: f, fromValue: before[f], toValue: p[f]!, reason: REASON, staffName: "Price list script" })),
       });

@@ -254,7 +254,7 @@ const IDEAS: IdeaDef[] = [
     baseServings: 3,
     timeMinutes: 25,
     produce: [
-      { productSlug: "plantain", packs: 4 },
+      { productSlug: "plantain", packs: 1 },
       { productSlug: "spinach", packs: 1 },
       { productSlug: "tomato", packs: 1 },
       { productSlug: "onion", packs: 1 },
