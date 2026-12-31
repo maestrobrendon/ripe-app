@@ -3,19 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import { getSiteSettings } from "@/lib/site-settings";
-import { notify } from "@/lib/notify";
+import { alertIssue } from "@/lib/staff-alerts";
 import { rateLimit } from "@/lib/rate-limit";
-import { appOrigin } from "@/lib/site";
-import { orderRef } from "@/lib/delivery-labels";
 import { ISSUE_KINDS, type IssueKind } from "@/lib/order-copy";
 
 const WINDOW_DAYS = 7;
 
 /**
  * "Something wrong?" on a delivered (or missed) order. It's logged against the
- * order for staff to resolve with credit or a redelivery, and the support
- * inbox hears about it straight away.
+ * order for staff to resolve with credit or a redelivery, and the team hears
+ * about it straight away.
  */
 export async function reportIssue(input: { orderId: string; kind: IssueKind; items: string[]; note: string; photos?: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getCurrentUser();
@@ -37,19 +34,11 @@ export async function reportIssue(input: { orderId: string; kind: IssueKind; ite
 
   // Only signed links to our own private uploads (lib/kachi-photos.ts).
   const photos = (input.photos ?? []).filter((u) => /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/authenticated\/s--/.test(u)).slice(0, 4);
-  const issue = await prisma.orderIssue.create({ data: { orderId: order.id, userId: user.id, kind: kind.id, items, note: note || null, photos } });
+  await prisma.orderIssue.create({ data: { orderId: order.id, userId: user.id, kind: kind.id, items, note: note || null, photos } });
   await prisma.orderEvent.create({ data: { orderId: order.id, kind: "NOTE", actorName: "Customer", note: `Reported: ${kind.label}${items.length ? ` (${items.join(", ")})` : ""}${note ? `. "${note}"` : ""}` } }).catch(() => {});
 
-  const settings = await getSiteSettings();
-  const text = `${user.name ?? "A customer"} reported a problem with order ${orderRef(order.id)}: ${kind.label}.${items.length ? `\nItems: ${items.join(", ")}` : ""}${note ? `\nNote: ${note}` : ""}${photos.length ? `\nPhotos: ${photos.length}, on the order in the admin` : ""}\nPhone: ${order.customerPhone}\n${adminOrderUrl(order.id)}`;
-  await notify({ userId: null, kind: "issue.reported", dedupeKey: `issue:${issue.id}`, essential: true, email: { to: settings.support.email, subject: `Problem with ${orderRef(order.id)}: ${kind.label}`, text } }).catch(() => {});
+  await alertIssue(order, { label: kind.label, items, note, photos: photos.length });
 
   revalidatePath(`/orders/${order.id}`);
   return { ok: true };
-}
-
-/** The order in the admin: its own host in production, /admin locally. */
-function adminOrderUrl(id: string) {
-  const host = (process.env.ADMIN_HOST ?? "").trim();
-  return host ? `https://${host}/orders/${id}` : `${appOrigin()}/admin/orders/${id}`;
 }

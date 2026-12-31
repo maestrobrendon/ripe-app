@@ -20,6 +20,7 @@ import { confirmRight, memberPricing, trialUsed } from "@/lib/basket-rules";
 import { addressFee, getLogistics } from "@/lib/delivery-logistics";
 import { sendOrderConfirmation } from "@/lib/customer-emails";
 import { notify } from "@/lib/notify";
+import { alertOrderPlaced } from "@/lib/staff-alerts";
 import { appOrigin } from "@/lib/site";
 import { formatNaira } from "@/lib/format";
 import { basketName, cutoffLabel, longDate, orderRef } from "@/lib/delivery-labels";
@@ -190,6 +191,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
         : `Pay ${formatNaira(total)} to confirm it: ${link}`;
   await Promise.all([
     sendOrderConfirmation({ ...order, items: snapshot.map((s) => ({ name: s.name, quantity: s.quantity })) }).catch(() => {}),
+    alertOrderPlaced({ ...order, items: snapshot, payment }),
     notify({
       userId: user.id,
       kind: "order.placed",

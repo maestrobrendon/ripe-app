@@ -12,6 +12,7 @@ import { formatNaira } from "@/lib/format";
 import { orderRef } from "@/lib/delivery-labels";
 import { missedPayment } from "@/lib/order-copy";
 import { alertOwners } from "@/lib/admin/alerts";
+import { alertOrderPaid, alertPaymentMismatch, alertSale } from "@/lib/staff-alerts";
 import { deliverGift } from "@/lib/gifts";
 
 /*
@@ -174,7 +175,7 @@ export type Settled =
 export async function settlePayment(reference: string, source: "page" | "callback" | "webhook"): Promise<Settled> {
   const payment = await prisma.payment.findUnique({
     where: { reference },
-    include: { order: { select: { id: true, accessToken: true, customerEmail: true, customerPhone: true, paidAt: true } }, tier: true, gift: true, user: { select: { email: true, name: true, phone: true } } },
+    include: { order: { select: { id: true, accessToken: true, customerName: true, customerEmail: true, customerPhone: true, zoneName: true, deliveryDate: true, total: true, paidAt: true } }, tier: true, gift: true, user: { select: { email: true, name: true, phone: true } } },
   });
   if (!payment) return { ok: false, status: "UNKNOWN", message: "We don't recognise that payment.", orderId: null };
   const orderId = payment.orderId;
@@ -208,8 +209,9 @@ export async function settlePayment(reference: string, source: "page" | "callbac
 
   // Paid, but for the right amount? Anything short is left for staff to look at.
   if (tx.currency !== "NGN" || Math.round(tx.amount) < payment.amount) {
-    await prisma.payment.updateMany({ where: { reference, status: "PENDING" }, data: { status: "FAILED", failureReason: `Paid ${tx.currency} ${tx.amount}, expected NGN ${payment.amount}` } });
+    const { count } = await prisma.payment.updateMany({ where: { reference, status: "PENDING" }, data: { status: "FAILED", failureReason: `Paid ${tx.currency} ${tx.amount}, expected NGN ${payment.amount}` } });
     await audit({ actorType: "SYSTEM", action: "payment.mismatch", targetType: "Payment", targetId: payment.id, summary: `Paystack ${reference}: paid ${tx.currency} ${tx.amount}, expected NGN ${payment.amount}` }).catch(() => {});
+    if (count) await alertPaymentMismatch(reference, `${tx.currency} ${tx.amount}`, payment.amount, orderId);
     return { ok: false, status: "FAILED", message: "That payment didn't match the amount due. We'll look into it and be in touch.", orderId };
   }
 
@@ -260,6 +262,8 @@ export async function settlePayment(reference: string, source: "page" | "callbac
         dedupeKey: `order.paid:${reference}`,
         whatsapp: order.customerPhone ? { to: order.customerPhone, text: `Basket: we've received ${formatNaira(payment.amount)} for order ${orderRef(order.id)}. Thank you. ${link}` } : undefined,
       }).catch(() => {}),
+      // One that needs refunding had its own alert above: "ready to pack" would be wrong.
+      refundDue ? null : alertOrderPaid(order, how, payment.amount),
     ]);
     refresh(`/orders/${order.id}`, "/orders", "/basket");
   }
@@ -268,28 +272,34 @@ export async function settlePayment(reference: string, source: "page" | "callbac
     const pending = await prisma.planRequest.findFirst({ where: { userId: payment.userId, tierId: payment.tier.id, status: "PENDING" }, orderBy: { createdAt: "desc" } });
     await activatePlan(payment.userId, payment.tier.id, pending?.deliveryDay ?? null);
     if (pending) await prisma.planRequest.update({ where: { id: pending.id }, data: { status: "APPROVED", decidedAt: new Date(), decidedNote: `Paid online · Paystack ${reference}` } });
-    await sendPaymentReceipt(payment.user.email, {
-      amount: payment.amount,
-      what: `a month of ${payment.tier.name}`,
-      how,
-      reference,
-      link: `${appOrigin()}/basket`,
-      linkLabel: "Open your basket",
-    }).catch(() => {});
+    await Promise.all([
+      sendPaymentReceipt(payment.user.email, {
+        amount: payment.amount,
+        what: `a month of ${payment.tier.name}`,
+        how,
+        reference,
+        link: `${appOrigin()}/basket`,
+        linkLabel: "Open your basket",
+      }).catch(() => {}),
+      alertSale(`a month of ${payment.tier.name}`, payment.amount, how, { id: payment.userId, ...payment.user }),
+    ]);
     refresh("/account", "/subscribe", "/basket");
   }
 
   if (payment.kind === "GIFT" && payment.gift) {
     await prisma.gift.updateMany({ where: { id: payment.gift.id, status: "PENDING" }, data: { status: "ACTIVE", paidAt } });
     await deliverGift(payment.gift.id).catch(() => {});
-    await sendPaymentReceipt(payment.user.email, {
-      amount: payment.amount,
-      what: `a gift basket for ${payment.gift.recipientName}`,
-      how,
-      reference,
-      link: `${appOrigin()}/gift/${payment.gift.code}`,
-      linkLabel: "See the gift",
-    }).catch(() => {});
+    await Promise.all([
+      sendPaymentReceipt(payment.user.email, {
+        amount: payment.amount,
+        what: `a gift basket for ${payment.gift.recipientName}`,
+        how,
+        reference,
+        link: `${appOrigin()}/gift/${payment.gift.code}`,
+        linkLabel: "See the gift",
+      }).catch(() => {}),
+      alertSale("a gift basket", payment.amount, how, { id: payment.userId, ...payment.user }),
+    ]);
     refresh("/gift", "/account");
   }
 

@@ -8,6 +8,7 @@ import { rateLimitShared } from "@/lib/rate-limit-db";
 import { audit } from "@/lib/admin/audit";
 import { activatePlan, endPlan, isDeliveryDay, selfServePlans } from "@/lib/plans";
 import { sendPlanRequestReceived } from "@/lib/customer-emails";
+import { alertPlanRequested } from "@/lib/staff-alerts";
 import type { CurrentUser } from "@/lib/session";
 
 /*
@@ -36,7 +37,7 @@ async function requestPlan(user: NonNullable<CurrentUser>, tier: { id: string; n
     prisma.planRequest.create({ data: { userId: user.id, tierId: tier.id, deliveryDay: isDeliveryDay(deliveryDay) ? deliveryDay : null } }),
   ]);
   await customerAudit(user, "plan.requested", `Asked to join ${tier.name}`);
-  await sendPlanRequestReceived(user.email, user.name, tier.name, tier.monthlyFee);
+  await Promise.all([sendPlanRequestReceived(user.email, user.name, tier.name, tier.monthlyFee), alertPlanRequested(tier, user)]);
   return true;
 }
 

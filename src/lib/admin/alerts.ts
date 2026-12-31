@@ -1,7 +1,9 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
-import { renderEmail } from "@/lib/email-layout";
+import { renderEmail, type EmailContent } from "@/lib/email-layout";
+import { getSiteSettings } from "@/lib/site-settings";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import { adminOrigin } from "./config";
 
 /**
@@ -19,6 +21,24 @@ export async function alertOwners(subject: string, lines: string[]): Promise<voi
     button: { href: `${adminOrigin()}/audit`, label: "Review the audit log" },
   });
   await Promise.all(owners.map((o) => sendEmail({ to: o.email, subject: `[Basket Admin] ${subject}`, ...body }).catch(() => false)));
+}
+
+/**
+ * Tells the team about something in the shop: a new order, a payment, a
+ * problem (src/lib/staff-alerts.ts writes them). Goes to every active Owner
+ * and the shop's own inbox (Settings → support email), as one email, so an
+ * alert isn't missed because one inbox is quiet.
+ */
+export async function alertTeam(subject: string, content: EmailContent): Promise<void> {
+  const [owners, inbox] = await Promise.all([
+    prisma.staffUser.findMany({ where: { role: "OWNER", status: "ACTIVE" }, select: { email: true } }).catch(() => []),
+    getSiteSettings().then((s) => s.support.email).catch(() => SUPPORT_EMAIL),
+  ]);
+  const to = [...new Set([...owners.map((o) => o.email), inbox].map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  // An order placed while testing must never look like one to go and buy for.
+  const live = process.env.VERCEL_ENV === "production";
+  const body = renderEmail({ staff: true, help: "You're getting this because you look after orders at Basket.", ...content });
+  await sendEmail({ to, subject: `${live ? "" : "[Test] "}${subject}`, ...body });
 }
 
 export function escapeHtml(s: string): string {

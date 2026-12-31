@@ -17,7 +17,8 @@ async function replyTo(): Promise<string> {
 }
 
 type SendEmailInput = {
-  to: string;
+  /** Several addresses get one email and can see each other, so only ever staff. */
+  to: string | string[];
   subject: string;
   html: string;
   text: string;
@@ -40,7 +41,7 @@ export async function sendEmail({ to, subject, html, text }: SendEmailInput): Pr
   }
 
   try {
-    const res = await fetch(RESEND_ENDPOINT, {
+    const request = {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -48,7 +49,14 @@ export async function sendEmail({ to, subject, html, text }: SendEmailInput): Pr
       },
       // Replies reach a person (the support address), never the no-reply sender.
       body: JSON.stringify({ from, to, subject, html, text, reply_to: await replyTo() }),
-    });
+    };
+    let res = await fetch(RESEND_ENDPOINT, request);
+    // An order sends the customer's email and the team's together. Resend turns
+    // away a burst without sending it, so one more try can't send it twice.
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1100));
+      res = await fetch(RESEND_ENDPOINT, request);
+    }
     if (!res.ok) {
       // Status only: Resend's error body can echo the recipient back.
       console.error(JSON.stringify({ scope: "email", error: "send failed", status: res.status, subject }));

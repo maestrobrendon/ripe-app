@@ -25,6 +25,7 @@ import { MENU_GOALS } from "@/lib/menu-types";
 import { getMenu } from "@/lib/menu";
 import { BUYABLE } from "@/lib/product";
 import { audit } from "@/lib/admin/audit";
+import { alertOrderCancelled } from "@/lib/staff-alerts";
 import { acceptDraft, dismissDraft, undoDraft } from "@/lib/kachi-draft";
 import type { DeliveryDay } from "@/generated/prisma/enums";
 
@@ -243,6 +244,7 @@ export async function cancelOrder(orderId: string): Promise<Result> {
     },
   });
   await audit({ actorType: "CUSTOMER", actorId: user.id, action: "order.cancelled_by_customer", targetType: "Order", targetId: order.id, summary: "Cancelled before cutoff" });
+  await alertOrderCancelled(order, refund.amount);
   // A one-off delivery emptied at checkout: put the items back so they can be changed and confirmed again.
   const basket = order.basketId ? await ownedDelivery(user.id, order.basketId) : null;
   if (basket && (await prisma.basketItem.count({ where: { basketId: basket.id } })) === 0) {
